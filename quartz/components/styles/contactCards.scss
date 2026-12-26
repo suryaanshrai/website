@@ -47,10 +47,19 @@
 
 .contact-card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  // Six cards: every column count here divides them, so no row is left with a grey gap.
+  grid-template-columns: repeat(3, 1fr);
   gap: 1px;
   background: var(--lightgray);
   border: 1px solid var(--lightgray);
+
+  @media all and ($tablet) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media all and ($mobile) {
+    grid-template-columns: 1fr;
+  }
 }
 
 .contact-card {
