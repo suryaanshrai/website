@@ -1,9 +1,13 @@
+import type { Root } from "hast"
 import { loadQuartzConfig, loadQuartzLayout } from "./quartz/plugins/loader/config-loader"
 import { PageTypes } from "./quartz/plugins"
+import type { QuartzPluginData } from "./quartz/plugins/vfile"
 import * as Component from "./quartz/components"
 import { Search } from "@quartz-community/search"
 import { ReaderMode } from "@quartz-community/reader-mode"
 import { contactLinks } from "./quartz/contactLinks"
+import { Discovery } from "./quartz/plugins/emitters"
+import { fillDefaults } from "./quartz/util/seo"
 
 const config = await loadQuartzConfig()
 
@@ -50,7 +54,7 @@ export const layout = await loadQuartzLayout({
         Component.AboutHero(),
         Component.ContactCards(),
       ],
-      afterBody: [...(contentBase.afterBody ?? []), ...GLOBAL_AFTER_BODY],
+      afterBody: [Component.AuthorNote(), ...(contentBase.afterBody ?? []), ...GLOBAL_AFTER_BODY],
     },
   },
 })
@@ -91,7 +95,7 @@ const LEADING_PICTOGRAPHS = /^(?:[\p{Extended_Pictographic}‍️︎⃣]|[\u{1F1
 
 function stripLeadingEmoji(title: string): string {
   const stripped = title.replace(LEADING_PICTOGRAPHS, "").trim()
-  return stripped.length > 0 ? stripped : title
+  return /[\p{L}\p{N}]/u.test(stripped) ? stripped : title
 }
 
 config.plugins.transformers.push({
@@ -107,6 +111,19 @@ config.plugins.transformers.push({
     ]
   },
 })
+
+// After every other transformer, so that it reads the finished text.
+config.plugins.transformers.push({
+  name: "SeoDefaults",
+  htmlPlugins() {
+    return [
+      () => (tree: Root, file: { data: QuartzPluginData }) => {
+        fillDefaults(tree, file.data)
+      },
+    ]
+  },
+})
+config.plugins.emitters.push(Discovery())
 
 // `loadQuartzConfig()` already baked a `PageTypeDispatcher` built from the plain
 // `quartz.config.yaml` layout into `config.plugins.emitters`. Swap it for one built

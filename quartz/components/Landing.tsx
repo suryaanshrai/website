@@ -20,7 +20,7 @@ const INDEX_ROWS: IndexRow[] = [
     num: "01",
     title: "Projects",
     note: "Side quests done with interest and enthusiasm",
-    slug: "projects" as FullSlug,
+    slug: "projects/index" as FullSlug,
     kicker: "PROJECTS",
     body: "Cube solvers, a Minesweeper AI, a Nim player, OmniPost, Scibot, a data visualizer — and this website.",
   },
@@ -28,7 +28,7 @@ const INDEX_ROWS: IndexRow[] = [
     num: "02",
     title: "Blogs",
     note: "Engineering write-ups, travel, books, rants",
-    slug: "blogs" as FullSlug,
+    slug: "blogs/index" as FullSlug,
     kicker: "BLOGS",
     body: "From router registration tradeoffs to an evening in Bangalore. Systems thinking and living, kept side by side.",
   },
@@ -36,7 +36,7 @@ const INDEX_ROWS: IndexRow[] = [
     num: "03",
     title: "Poetry",
     note: "For what only rhythm can carry",
-    slug: "poetry" as FullSlug,
+    slug: "poetry/index" as FullSlug,
     kicker: "POETRY · EN / HI",
     body: "The Fallen Rose, Whispering Screams, ज़िन्दगी का दीवाना, दिनचर्या.",
   },
@@ -44,7 +44,7 @@ const INDEX_ROWS: IndexRow[] = [
     num: "04",
     title: "Entertainment",
     note: "Books, games, and everything watched",
-    slug: "entertainment" as FullSlug,
+    slug: "entertainment/index" as FullSlug,
     kicker: "BOOKS / GAMES / WATCHED",
     body: "Highlights, ratings, and the reasons a thing stayed with me.",
     countOverride: "3 shelves",
@@ -53,7 +53,7 @@ const INDEX_ROWS: IndexRow[] = [
     num: "05",
     title: "Education",
     note: "Sainik School, the drop year, SMVDU, CS50",
-    slug: "education" as FullSlug,
+    slug: "education/index" as FullSlug,
     kicker: "EDUCATION",
     body: "One Goal, One Aim — NDA. The Drop Year. Shri Mata Vaishno Devi University. CS50.",
   },
@@ -100,7 +100,7 @@ const Landing: QuartzComponent = ({ fileData, allFiles }: QuartzComponentProps) 
   // Only render this component on the index page
   if (fileData.slug !== "index") return null
 
-  const blogsHref = resolveRelative(fileData.slug, "blogs" as FullSlug)
+  const blogsHref = resolveRelative(fileData.slug, "blogs/index" as FullSlug)
   const contactHref = resolveRelative(fileData.slug, "contact" as FullSlug)
   const blogsCount = countInFolder(allFiles, "blogs")
   const monthYear = new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" })
@@ -114,8 +114,7 @@ const Landing: QuartzComponent = ({ fileData, allFiles }: QuartzComponentProps) 
             BACKEND ENGINEER · GURUGRAM, IN · OPEN TO CONVERSATION
           </div>
           <h1 class="landing-name">
-            Suryaansh
-            <br />
+            Suryaansh <br />
             <span class="landing-name-italic">Rai</span>
           </h1>
           <p class="landing-tagline">
@@ -133,8 +132,9 @@ const Landing: QuartzComponent = ({ fileData, allFiles }: QuartzComponentProps) 
         </div>
 
         <nav class="landing-index" aria-label="Sections">
-          {INDEX_ROWS.map((row) => {
-            const count = row.countOverride ?? String(countInFolder(allFiles, row.slug))
+          {INDEX_ROWS.filter((row) => allFiles.some((f) => f.slug === row.slug)).map((row) => {
+            const folder = row.slug.replace(/\/index$/, "")
+            const count = row.countOverride ?? String(countInFolder(allFiles, folder))
             return (
               <a
                 href={resolveRelative(fileData.slug!, row.slug)}

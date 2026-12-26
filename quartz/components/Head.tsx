@@ -1,9 +1,19 @@
-import { i18n } from "../i18n"
 import { FullSlug, getFileExtension, joinSegments, pathToRoot } from "../util/path"
 import { CSSResourceToStyleElement, JSResourceToScriptElement } from "../util/resources"
 import { googleFontHref, googleFontSubsetHref } from "../util/theme"
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "./types"
-import { unescapeHTML } from "../util/escape"
+import {
+  PERSON,
+  isIndexable,
+  isNote,
+  markdownUrl,
+  pageDescription,
+  pageTitle,
+  pageUrl,
+  plainTitle,
+  structuredData,
+  writtenDates,
+} from "../util/seo"
 
 export default (() => {
   const Head: QuartzComponent = ({
@@ -11,14 +21,14 @@ export default (() => {
     fileData,
     externalResources,
     ctx,
+    allFiles,
   }: QuartzComponentProps) => {
-    const titleSuffix = cfg.pageTitleSuffix ?? ""
-    const title =
-      (fileData.frontmatter?.title ?? i18n(cfg.locale).propertyDefaults.title) + titleSuffix
-    const description =
-      fileData.frontmatter?.socialDescription ??
-      fileData.frontmatter?.description ??
-      unescapeHTML(fileData.description?.trim() ?? i18n(cfg.locale).propertyDefaults.description)
+    const title = plainTitle(fileData)
+    const description = pageDescription(fileData, allFiles)
+    const indexable = isIndexable(fileData, allFiles)
+    const article = isNote(fileData)
+    const { published, modified } = writtenDates(fileData)
+    const schema = cfg.baseUrl ? structuredData(fileData, allFiles, cfg.baseUrl) : null
 
     const { css, js, additionalHead } = externalResources
 
@@ -28,8 +38,7 @@ export default (() => {
     const iconPath = joinSegments(baseDir, "static/icon.png")
 
     // Url of current page
-    const socialUrl =
-      fileData.slug === "404" ? url.toString() : joinSegments(url.toString(), fileData.slug!)
+    const canonical = pageUrl(cfg.baseUrl ?? "example.com", fileData.slug!)
 
     const usesCustomOgImage = ctx.cfg.plugins.emitters.some((e) => e.name === "CustomOgImages")
     const ogImageDefaultPath = `https://${cfg.baseUrl}/static/og-image.png`
@@ -41,7 +50,7 @@ export default (() => {
 
     return (
       <head>
-        <title>{title}</title>
+        <title>{pageTitle(fileData)}</title>
         <meta charSet="utf-8" />
         {coreStylesheet && <link rel="preload" href={coreStylesheet} as="style" />}
         {coreScript && coreScript.contentType === "external" && (
@@ -76,9 +85,11 @@ export default (() => {
           content={cfg.theme.colors.darkMode.light}
         />
 
-        <meta name="og:site_name" content={cfg.pageTitle}></meta>
+        <meta property="og:site_name" content={cfg.pageTitle}></meta>
         <meta property="og:title" content={title} />
-        <meta property="og:type" content="website" />
+        <meta property="og:type" content={article ? "article" : "website"} />
+        {article && published && <meta property="article:published_time" content={published} />}
+        {article && modified && <meta property="article:modified_time" content={modified} />}
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={title} />
         <meta name="twitter:description" content={description} />
@@ -100,13 +111,36 @@ export default (() => {
         {cfg.baseUrl && (
           <>
             <meta property="twitter:domain" content={cfg.baseUrl}></meta>
-            <meta property="og:url" content={socialUrl}></meta>
-            <meta property="twitter:url" content={socialUrl}></meta>
+            <meta property="og:url" content={canonical}></meta>
+            <meta property="twitter:url" content={canonical}></meta>
+            {indexable && <link rel="canonical" href={canonical} />}
+            {indexable && article && (
+              <link
+                rel="alternate"
+                type="text/markdown"
+                href={markdownUrl(cfg.baseUrl, fileData.slug!)}
+              />
+            )}
+            <link
+              rel="alternate"
+              type="application/rss+xml"
+              title={PERSON.name}
+              href={`https://${cfg.baseUrl}/index.xml`}
+            />
           </>
         )}
 
         <link rel="icon" href={iconPath} />
         <meta name="description" content={description} />
+        <meta name="author" content={PERSON.name} />
+        <meta name="robots" content={indexable ? "max-image-preview:large" : "noindex"} />
+        {schema && (
+          <script
+            type="application/ld+json"
+            // "<" is escaped so that a note's text can never close the script.
+            dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }}
+          />
+        )}
         <meta name="generator" content="Quartz" />
 
         {css.map((resource) => CSSResourceToStyleElement(resource, true))}

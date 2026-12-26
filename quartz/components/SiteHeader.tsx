@@ -1,5 +1,5 @@
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "./types"
-import { FullSlug, resolveRelative } from "../util/path"
+import { FullSlug, isFolderPath, resolveRelative, simplifySlug } from "../util/path"
 // @ts-ignore
 import script from "./scripts/siteHeader.inline"
 // @ts-ignore
@@ -10,21 +10,26 @@ interface NavItem {
   slug: FullSlug
 }
 
-export const NAV_ITEMS: NavItem[] = [
-  { label: "Blogs", slug: "blogs" as FullSlug },
-  { label: "Projects", slug: "projects" as FullSlug },
-  { label: "Poetry", slug: "poetry" as FullSlug },
-  { label: "Education", slug: "education" as FullSlug },
-  { label: "Entertainment", slug: "entertainment" as FullSlug },
+const NAV_ITEMS: NavItem[] = [
+  { label: "Blogs", slug: "blogs/index" as FullSlug },
+  { label: "Projects", slug: "projects/index" as FullSlug },
+  { label: "Poetry", slug: "poetry/index" as FullSlug },
+  { label: "Education", slug: "education/index" as FullSlug },
+  { label: "Entertainment", slug: "entertainment/index" as FullSlug },
   { label: "About", slug: "about-me" as FullSlug },
   { label: "Contact", slug: "contact" as FullSlug },
 ]
 
-export function isActive(current: string, target: string): boolean {
-  return current === target || current.startsWith(`${target}/`)
+/** The sections that are published: a menu entry for a draft (About) would lead to a 404. */
+export function navItems(allFiles: QuartzComponentProps["allFiles"]): NavItem[] {
+  return NAV_ITEMS.filter((item) => allFiles.some((f) => f.slug === item.slug))
 }
 
-const SiteHeader: QuartzComponent = ({ fileData }: QuartzComponentProps) => {
+export function isActive(current: string, target: FullSlug): boolean {
+  return current === target || (isFolderPath(target) && current.startsWith(simplifySlug(target)))
+}
+
+const SiteHeader: QuartzComponent = ({ fileData, allFiles }: QuartzComponentProps) => {
   const currentSlug = fileData.slug ?? ("index" as FullSlug)
   const home = resolveRelative(currentSlug, "index" as FullSlug)
 
@@ -35,7 +40,7 @@ const SiteHeader: QuartzComponent = ({ fileData }: QuartzComponentProps) => {
         <span class="site-header-tld">.DEV</span>
       </a>
       <nav class="site-header-nav" aria-label="Primary">
-        {NAV_ITEMS.map((item) => {
+        {navItems(allFiles).map((item) => {
           const active = isActive(currentSlug, item.slug)
           return (
             <a

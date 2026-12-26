@@ -18,6 +18,7 @@ import Recommender from "./Recommender"
 import AboutHero from "./AboutHero"
 import ContactCards from "./ContactCards"
 import AudioPlayer from "./AudioPlayer"
+import AuthorNote from "./AuthorNote"
 import Footer from "./Footer"
 import Comments from "./Comments"
 import SpaceBackground from "./SpaceBackground"
@@ -49,6 +50,7 @@ export {
   AboutHero,
   ContactCards,
   AudioPlayer,
+  AuthorNote,
   Footer,
   Comments,
   SpaceBackground,
