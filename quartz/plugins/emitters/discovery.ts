@@ -8,6 +8,7 @@ import { htmlToJsx } from "../../util/jsx"
 import { FilePath, FullSlug, joinSegments, transformLink } from "../../util/path"
 import {
   PERSON,
+  encodeParens,
   isIndexable,
   isNote,
   lastModified,
@@ -16,6 +17,7 @@ import {
   pageDescription,
   pageUrl,
   plainTitle,
+  publishedSlugs,
   unlinkUnpublished,
   writtenDates,
 } from "../../util/seo"
@@ -91,13 +93,15 @@ function feedHtml(tree: Root, data: QuartzPluginData, published: Set<string>, ba
       }
     }
   })
-  // "]]>" would end the CDATA section.
-  return render(htmlToJsx(data.filePath as FilePath, root)!).replaceAll("]]>", "]]]]><![CDATA[>")
+  // "]]>" would end the CDATA section, and XML has no place for control characters.
+  return render(htmlToJsx(data.filePath as FilePath, root)!)
+    .replaceAll("]]>", "]]]]><![CDATA[>")
+    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, "")
 }
 
 export function rssXml(content: ProcessedContent[], baseUrl: string): string {
   const pages = content.map(([, file]) => file.data)
-  const published = new Set(pages.map((p) => p.slug as string))
+  const published = publishedSlugs(pages)
   const items = content
     .filter(
       ([, { data }]) => isNote(data) && isIndexable(data, pages) && writtenDates(data).published,
@@ -168,9 +172,8 @@ export function noteMarkdown(
   allSlugs: FullSlug[],
   baseUrl: string,
 ): string {
-  const published = new Set(pages.map((p) => p.slug as string))
+  const published = publishedSlugs(pages)
   const page = pageUrl(baseUrl, data.slug!)
-  const parens = (url: string) => url.replace(/[()]/g, (c) => (c === "(" ? "%28" : "%29"))
   const resolve = (target: string) =>
     new URL(transformLink(data.slug!, target, { strategy: "shortest", allSlugs }), page)
   const isPublished = (url: URL) => {
@@ -189,8 +192,8 @@ export function noteMarkdown(
         const url = resolve(target.trim())
         const isFile = /\.\w{2,5}$/.test(target)
         const text = alias?.trim() || (isFile ? "" : target.trim())
-        if (embed && isFile) return `![${text}](${parens(url.href)})`
-        return isPublished(url) ? `[${text}](${parens(url.href)})` : text
+        if (embed && isFile) return `![${text}](${encodeParens(url.href)})`
+        return isPublished(url) ? `[${text}](${encodeParens(url.href)})` : text
       },
     )
     .trim()

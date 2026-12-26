@@ -39,11 +39,19 @@ export function pageUrl(baseUrl: string, slug: string): string {
   return `https://${joinSegments(baseUrl, encodeURI(simplifySlug(slug as FullSlug)))}`
 }
 
-/** Address of a note's Markdown copy. Parentheses would end a Markdown link early. */
+/** Address of a note's Markdown copy. */
 export function markdownUrl(baseUrl: string, slug: string): string {
-  const encoded = encodeURI(slug).replace(/[()]/g, (c) => (c === "(" ? "%28" : "%29"))
-  return `https://${joinSegments(baseUrl, encoded)}.md`
+  return `https://${joinSegments(baseUrl, encodeParens(encodeURI(slug)))}.md`
 }
+
+/** A closing parenthesis would end a Markdown link early. */
+export const encodeParens = (url: string) => url.replaceAll("(", "%28").replaceAll(")", "%29")
+
+/** Every address that leads to a page: the notes themselves and their aliases. */
+export const publishedSlugs = (allFiles: QuartzPluginData[]) =>
+  new Set<string>(
+    allFiles.flatMap((f) => [f.slug!, ...((f.aliases as string[] | undefined) ?? [])]),
+  )
 
 /**
  * Tag pages repeat the folder pages, and many Entertainment notes are a title with nothing under

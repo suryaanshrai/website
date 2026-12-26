@@ -17,6 +17,7 @@ const NOTES: Record<string, string> = {
   "About me.md": `---\ntitle: About me\ndraft: "true"\n---\nNot ready. [[Post one]]`,
   "Blogs/index.md": `---\ntitle: 👨‍💻Blogs\ndescription:\n---\n✍️ ➡️ ✨`,
   "Blogs/Post one.md": `---
+aliases: [Old name]
 title: 'Tom & Jerry </script><b>"quoted"</b>'
 description:
 date: 2025-03-09
@@ -33,10 +34,11 @@ See [[About me|the draft]], [[Cube|the cube]], [[Blogs/index|all posts]] and \`[
 ![[photo.png]]
 `,
   "Blogs/photo.png": "",
+  "Blogs/Secret.md": `---\ntitle: Locked\npassword: swordfish\ndate: 2025-04-01\n---\nThe hidden words. ${words(60)}`,
   "Blogs/Post two.md": `---\ntitle:\ndescription: Written by hand.\ndate: 2025-05-01\n---\n${words(60)}`,
   "Projects/index.md": `---\ntitle: ⚙️Projects\n---\n`,
   "Projects/(Odd) Cube.md": `---\ntitle: ❌ ⭕ ❌\ndate: 2024-01-02\n---\nThe code is [here](https://github.com/suryaanshrai/cube_solver/blob/master/a.py). ${words(60)}`,
-  "Projects/Cube.md": `---\ntitle:\ndate: 2024-01-01\n---\nA cube. ${words(60)}`,
+  "Projects/Cube.md": `---\ntitle:\ndate: 2024-01-01\n---\nA cube, after [[Old name|the first post]]. ${words(60)}`,
   "Poetry/कविता.md": `---\ntitle: कविता\ndate: 2024-02-02\n---\nथोड़ा सुधरा हूं\n\nथोड़ा बिगड़ा हूं`,
   "Entertainment/Games/Empty.md": `---\ntitle:\ndate: 2025-06-01\n---\n`,
 }
@@ -79,6 +81,13 @@ function page(file: string): Page {
 }
 const ofType = (p: Page, type: string) => p.schema.find((s) => s["@type"] === type)
 
+/** Every page except the redirects left behind by aliases. */
+const allPages = () =>
+  fs
+    .globSync("**/*.html", { cwd: out })
+    .filter((f) => !read(f).includes('http-equiv="refresh"'))
+    .map((f) => page(f))
+
 /** Enough of an XML parser to notice an unescaped character or an unclosed tag. */
 function assertXml(xml: string) {
   const open: string[] = []
@@ -109,10 +118,7 @@ describe("what search engines and AI tools get", () => {
   after(() => fs.rmSync(dir, { recursive: true, force: true }))
 
   test("every page has its own title and description, with the author's name", () => {
-    const pages = fs
-      .globSync("**/*.html", { cwd: out })
-      .map((f) => page(f))
-      .filter((p) => p.title)
+    const pages = allPages()
     assert.ok(pages.length >= 12)
     for (const p of pages) {
       assert.match(p.title, /Suryaansh Rai/)
@@ -203,6 +209,8 @@ describe("what search engines and AI tools get", () => {
     const post = page("blogs/post-one.html")
     assert.match(post.text, /See the draft, the cube/)
     assert.ok(post.hrefs.some((h) => h.endsWith("projects/cube")))
+    // A former name of a note redirects, so a link to it is left alone.
+    assert.ok(page("projects/cube.html").hrefs.some((h) => h.includes("old-name")))
   })
 
   test("a post says who wrote it and leads to the projects, the résumé and the contact page", () => {
@@ -215,6 +223,15 @@ describe("what search engines and AI tools get", () => {
       )
     }
     assert.doesNotMatch(page("poetry/कविता.html").text, /Written by/)
+  })
+
+  test("a locked note is not given away by any of the files", () => {
+    assert.ok(!fs.existsSync(path.join(out, "blogs/secret.md")))
+    assert.equal(page("blogs/secret.html").meta.robots, "noindex")
+    for (const file of ["index.xml", "llms.txt", "sitemap.xml", "blogs/secret.html"]) {
+      assert.doesNotMatch(read(file), /hidden words|swordfish/, file)
+    }
+    assert.doesNotMatch(read("index.xml") + read("llms.txt") + read("sitemap.xml"), /secret|Locked/)
   })
 
   test("robots.txt lets everyone in and names the sitemap", () => {
@@ -236,9 +253,8 @@ describe("what search engines and AI tools get", () => {
     const xml = read("sitemap.xml")
     assertXml(xml)
     const listed = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]).sort()
-    const canonicals = fs
-      .globSync("**/*.html", { cwd: out })
-      .map((f) => page(f).links.canonical)
+    const canonicals = allPages()
+      .map((p) => p.links.canonical)
       .filter(Boolean)
       .sort()
     assert.deepEqual(listed, canonicals)
