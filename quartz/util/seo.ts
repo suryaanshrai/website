@@ -53,9 +53,8 @@ export function isIndexable(data: QuartzPluginData, allFiles: QuartzPluginData[]
   const slug = data.slug ?? ""
   if (slug === "404" || data.unlisted === true || data.encrypted === true) return false
   if (["index", "contact", "about-me"].includes(slug)) return true
-  if (sectionOf(slug) === "tags") return false
   if (isFolderPath(slug)) return childNotes(slug, allFiles).length > 0
-  if (!data.filePath) return false
+  if (!data.filePath) return false // a generated tag page
   // A poem is short on purpose.
   return sectionOf(slug) === "poetry" || wordCount(data) >= MIN_WORDS
 }
