@@ -8,8 +8,8 @@
 // recordings made with another voice than their kind has now, a few per run; a changed kind alone
 // does not. --only records that one page, whether it needs it or not. MAX_CHARS caps what one run
 // may narrate, and so what it may cost: audio is 25 tokens a second at about 15 characters a
-// second, so 20,000 characters is about 22 minutes, or $0.40 at the January 2027 price of $12 per
-// million tokens.
+// second, so 20,000 characters is about 22 minutes, or $0.20 at the January 2027 flex price of $6
+// per million tokens.
 import { execFileSync } from "node:child_process"
 import crypto from "node:crypto"
 import fs from "node:fs"
@@ -21,6 +21,7 @@ const MODEL = "gemini-3.8-flash-lite-tts"
 const MAX_CHARS = Number(process.env.MAX_CHARS || 20_000)
 const MIN_CHARS = 600 // about 40 seconds of audio; poems are short on purpose and have no minimum
 const CHUNK_CHARS = 1500 // users report the voice drifting from about 1,900 characters
+const WAITS = [30, 60, 120] // seconds before each retry; flex requests are turned away at busy times
 const CONTENT = "content"
 const AUDIO = "quartz/static/audios"
 const MANIFEST = "scripts/narration.json"
@@ -90,7 +91,7 @@ export function chunks(text: string, size = CHUNK_CHARS): string[] {
   const out: string[] = []
   const pieces = text
     .split(/(?<=\n\n)/)
-    .flatMap((p) => (p.length > size ? p.split(/(?<=[.!?…]["'”’)]?\s)/) : [p]))
+    .flatMap((p) => (p.length > size ? p.split(/(?<=[.!?…।]["'”’)]?\s)/) : [p]))
   for (const piece of pieces) {
     if (out.length && out[out.length - 1].length + piece.length <= size)
       out[out.length - 1] += piece
@@ -130,7 +131,10 @@ export function decide(
 
 class QuotaError extends Error {}
 
-async function speak(text: string, { voice, style }: (typeof VOICES)[Kind]): Promise<Buffer> {
+export async function speak(
+  text: string,
+  { voice, style }: (typeof VOICES)[Kind],
+): Promise<Buffer> {
   for (let attempt = 0; ; attempt++) {
     const res = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
       method: "POST",
@@ -147,10 +151,13 @@ async function speak(text: string, { voice, style }: (typeof VOICES)[Kind]): Pro
           },
         ],
         response_format: { type: "audio", mime_type: "audio/l16" },
-        generation_config: { speech_config: [{ voice }] },
+        // A normal reading is about 2 tokens a character (Hindi 3): the cap stops a take that loops.
+        generation_config: { speech_config: [{ voice }], max_output_tokens: 200 + text.length * 4 },
+        service_tier: "flex", // half the price, for an answer that may take minutes
+        store: false,
       }),
       signal: AbortSignal.timeout(300_000),
-    })
+    }).catch((error) => new Response(String(error), { status: 503 })) // a lost connection, a timeout
     if (res.ok) {
       const body = await res.json()
       const audio = (body.steps ?? [])
@@ -158,12 +165,17 @@ async function speak(text: string, { voice, style }: (typeof VOICES)[Kind]): Pro
         .flatMap((s: { content?: { type: string; data?: string }[] }) => s.content ?? [])
         .filter((c: { type: string }) => c.type === "audio")
         .at(-1)
-      if (!audio?.data) throw new Error("the reply held no audio")
-      return Buffer.from(audio.data, "base64")
+      const pcm = Buffer.from(audio?.data ?? "", "base64")
+      // A take that was cut short can still say "completed": this is 24 characters a second, 15 is normal.
+      if (body.status === "completed" && pcm.length > text.length * 2000) return pcm
+      if (attempt < WAITS.length) continue
+      throw new Error(
+        `bad take: ${body.status}, ${pcm.length / 48_000} s for ${text.length} characters`,
+      )
     }
     const detail = (await res.text()).slice(0, 300)
-    if (attempt === 0 && (res.status === 429 || res.status >= 500)) {
-      await new Promise((r) => setTimeout(r, 30_000))
+    if (attempt < WAITS.length && (res.status === 429 || res.status >= 500)) {
+      await new Promise((r) => setTimeout(r, WAITS[attempt] * 1000))
       continue
     }
     if (res.status === 429) throw new QuotaError(detail)

@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert"
-import { chunks, decide, kindOf, speakable, VOICES } from "./narrate"
+import { chunks, decide, kindOf, speak, speakable, VOICES } from "./narrate"
 
 test("speakable keeps the prose and drops what cannot be read out", () => {
   const text = speakable(
@@ -69,4 +69,32 @@ test("decide leaves very short pages alone, recorded or not", () => {
   assert.equal(decide(old, "b", true, true, "x", 350), "short")
   assert.equal(decide(undefined, "a", false, false, "x", 1000), "narrate")
   assert.equal(decide(undefined, "a", false, false, "x", 350, true), "narrate") // a poem
+})
+
+test("speak retries a busy server, a lost connection and a take that is cut short", async (t) => {
+  const take =
+    (seconds: number, status = "completed") =>
+    () =>
+      Response.json({
+        status,
+        steps: [
+          {
+            type: "model_output",
+            content: [{ type: "audio", data: Buffer.alloc(seconds * 48_000).toString("base64") }],
+          },
+        ],
+      })
+  const replies = [
+    () => new Response("busy", { status: 503 }),
+    () => Promise.reject(new Error("socket closed")),
+    take(2),
+    take(10),
+  ]
+  t.mock.method(globalThis, "setTimeout", (run: () => void) => void run())
+  const calls = t.mock.method(globalThis, "fetch", async () => replies.shift()!())
+  assert.equal((await speak("a".repeat(150), VOICES.tech)).length, 480_000)
+  assert.equal(calls.mock.callCount(), 4)
+
+  replies.push(...Array(4).fill(take(20, "incomplete")))
+  await assert.rejects(speak("a".repeat(150), VOICES.tech), /bad take: incomplete/)
 })

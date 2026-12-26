@@ -11,7 +11,7 @@ on:
         type: boolean
         default: false
       max_chars:
-        description: Most characters to narrate in this run (20000 is about 22 minutes of audio, up to $0.40)
+        description: Most characters to narrate in this run (20000 is about 22 minutes of audio, up to $0.20)
         default: "20000"
 
 permissions:
