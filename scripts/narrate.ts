@@ -39,7 +39,7 @@ export const VOICES = {
   },
   poem: { voice: "algenib", style: "soft, slow and reflective, with room for pauses" },
   "poem-hindi": {
-    voice: "hi-in-storyteller-5",
+    voice: "hi-in-techagent-12",
     style: "soft, slow and reflective, with room for pauses",
   },
   default: { voice: "achird", style: "warm and conversational" },
