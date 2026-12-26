@@ -166,9 +166,12 @@ plugins:
     enabled: true
   - source: "@quartz-community/content-index"
     enabled: true
+    # The search index only. The sitemap and the feed come from
+    # quartz/plugins/emitters/discovery.ts: this plugin's versions also list every tag page and
+    # empty note, dated with the day of the build.
     options:
-      enableSiteMap: true
-      enableRSS: true
+      enableSiteMap: false
+      enableRSS: false
   - source: "@quartz-community/favicon"
     enabled: true
   - source: "@quartz-community/og-image"

@@ -14,6 +14,7 @@ import { GlobalConfiguration } from "../cfg"
 import { i18n } from "../i18n"
 import { styleText } from "util"
 import { resolveFrame } from "./frames"
+import { unlinkUnpublished } from "../util/seo"
 import type { TreeTransform } from "../plugins/types"
 import type { BuildCtx } from "../util/ctx"
 
@@ -317,6 +318,10 @@ export function renderPage(
       transform(root, slug, componentData)
     }
   }
+
+  // Links to notes that are still drafts become plain text, and turn back into links on their own
+  // once the note is published.
+  unlinkUnpublished(root, new Set(componentData.allFiles.map((f) => f.slug as string)))
 
   // set componentData.tree to the edited html that has transclusions rendered
   componentData.tree = root
