@@ -182,7 +182,7 @@ export function noteMarkdown(
   }
 
   const body = source
-    .replace(/^﻿?---\r?\n[\s\S]*?\r?\n---\r?\n?/, "")
+    .replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n?/, "")
     .replaceAll("\r\n", "\n")
     .replace(
       /(```[\s\S]*?```|`[^`\n]*`)|%%[\s\S]*?%%|(!?)\[\[([^\]|]+)(?:\|([^\]]*))?\]\]/g,
