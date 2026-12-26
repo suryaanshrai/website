@@ -14,6 +14,7 @@ test("speakable keeps the prose and drops what cannot be read out", () => {
       "| a | b |",
       "> [!note] Mind this",
       "- one<br>",
+      "[सुनें\n(Click here to listen)](https://a.b)",
     ].join("\n"),
   )
   assert.equal(
@@ -41,7 +42,7 @@ test("kindOf names the kind, falls back to default and warns on unknown values",
   assert.equal(log.mock.callCount(), 2)
   assert.match(
     String(log.mock.calls[0].arguments[0]),
-    /a\.md.*poetry.*tech, thoughts, story, poem, default/,
+    /a\.md.*poetry.*tech, thoughts, story, story-indian, poem, poem-hindi, default/,
   )
 })
 

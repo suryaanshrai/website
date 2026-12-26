@@ -1,6 +1,6 @@
 // Narrates pages with Gemini text to speech. The frontmatter value `generate-audio` names the kind
-// of narration, and so its voice: tech, thoughts, story, poem or default (see VOICES). "true" means
-// default. Missing, empty or false means no audio.
+// of narration, and so its voice: tech, thoughts, story, story-indian, poem, poem-hindi or default
+// (see VOICES). "true" means default. Missing, empty or false means no audio.
 //
 //   GEMINI_API_KEY=... npx tsx scripts/narrate.ts [--dry-run] [--revoice] [--only "Blogs/Never Quit.md"]
 //
@@ -27,13 +27,21 @@ const MANIFEST = "scripts/narration.json"
 
 /** The voice for each value of `generate-audio`; `style` steers how the voice reads. */
 export const VOICES = {
-  tech: { voice: "charon", style: "clear, steady and knowledgeable" },
-  thoughts: { voice: "achird", style: "warm, sincere and conversational" },
+  tech: { voice: "sadaltager", style: "clear, steady and knowledgeable" },
+  thoughts: { voice: "en-au-podcaster-3", style: "warm, sincere and conversational" },
   story: {
-    voice: "en-gb-storyteller-4",
+    voice: "en-ca-storyteller-1",
     style: "natural, vivid and unhurried, like a storyteller",
   },
-  poem: { voice: "enceladus", style: "soft, slow and reflective, with room for pauses" },
+  "story-indian": {
+    voice: "en-in-storyteller-7",
+    style: "natural, vivid and unhurried, like a storyteller",
+  },
+  poem: { voice: "algenib", style: "soft, slow and reflective, with room for pauses" },
+  "poem-hindi": {
+    voice: "hi-in-storyteller-5",
+    style: "soft, slow and reflective, with room for pauses",
+  },
   default: { voice: "achird", style: "warm and conversational" },
 }
 export type Kind = keyof typeof VOICES
@@ -59,6 +67,7 @@ export function speakable(markdown: string): string {
     .replace(/\[!\[[^\]]*\]\([^)]*\)\]\([^)]*\)/g, "")
     .replace(/!\[\[[^\]]*\]\]|!\[[^\]]*\]\([^)]*\)/g, "")
     .replace(/\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/g, "$1")
+    .replace(/\[[^\]]*\bclick here\b[^\]]*\]\([^)]*\)/gi, "")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/https?:\/\/\S+/g, "")
     .replace(/^\s*\|.*\|\s*$/gm, "")
