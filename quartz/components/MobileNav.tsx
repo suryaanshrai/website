@@ -1,12 +1,12 @@
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "./types"
 import { FullSlug, resolveRelative } from "../util/path"
-import { NAV_ITEMS, isActive } from "./SiteHeader"
+import { isActive, navItems } from "./SiteHeader"
 // @ts-ignore
 import script from "./scripts/mobileNav.inline"
 // @ts-ignore
 import styles from "./styles/mobileNav.scss"
 
-const MobileNav: QuartzComponent = ({ fileData }: QuartzComponentProps) => {
+const MobileNav: QuartzComponent = ({ fileData, allFiles }: QuartzComponentProps) => {
   const currentSlug = fileData.slug ?? ("index" as FullSlug)
   const home = resolveRelative(currentSlug, "index" as FullSlug)
 
@@ -26,7 +26,7 @@ const MobileNav: QuartzComponent = ({ fileData }: QuartzComponentProps) => {
         </form>
       </div>
       <nav class="site-mobile-nav-links" aria-label="Sections">
-        {NAV_ITEMS.map((item) => {
+        {navItems(allFiles).map((item) => {
           const active = isActive(currentSlug, item.slug)
           return (
             <a
