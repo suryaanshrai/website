@@ -2,6 +2,14 @@ import test from "node:test"
 import assert from "node:assert"
 import { chunks, decide, kindOf, speak, speakable, VOICES } from "./narrate"
 
+test("speakable says arrows and equal signs in words", () => {
+  assert.equal(speakable("Pick one -> **a == b**"), "Pick one: a equals b")
+  assert.equal(
+    speakable("It is at -> https://a.b/c for you"),
+    "It is at the link on this page for you",
+  )
+})
+
 test("speakable keeps the prose and drops what cannot be read out", () => {
   const text = speakable(
     [
