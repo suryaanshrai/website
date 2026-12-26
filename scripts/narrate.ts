@@ -4,7 +4,7 @@
 //
 //   GEMINI_API_KEY=... npx tsx scripts/narrate.ts [--dry-run] [--revoice] [--only "Blogs/Never Quit.md"]
 //
-// Only new and edited pages are narrated, and none shorter than MIN_CHARS. --revoice also replaces
+// Only new and edited pages are narrated, and none but poems shorter than MIN_CHARS. --revoice also replaces
 // recordings made with another voice than their kind has now, a few per run; a changed kind alone
 // does not. --only records that one page, whether it needs it or not. MAX_CHARS caps what one run
 // may narrate, and so what it may cost: audio is 25 tokens a second at about 15 characters a
@@ -19,7 +19,7 @@ import YAML from "yaml"
 
 const MODEL = "gemini-3.8-flash-lite-tts"
 const MAX_CHARS = Number(process.env.MAX_CHARS || 20_000)
-const MIN_CHARS = 600 // about 40 seconds of audio
+const MIN_CHARS = 600 // about 40 seconds of audio; poems are short on purpose and have no minimum
 const CHUNK_CHARS = 1500 // users report the voice drifting from about 1,900 characters
 const CONTENT = "content"
 const AUDIO = "quartz/static/audios"
@@ -121,8 +121,9 @@ export function decide(
   revoice: boolean,
   voice: string,
   length: number,
+  poem = false,
 ): "narrate" | "keep" | "short" {
-  if (length < MIN_CHARS) return "short"
+  if (length < MIN_CHARS && !poem) return "short"
   if (!hasAudio || (entry && entry.hash !== hash)) return "narrate"
   return revoice && entry?.voice !== voice ? "narrate" : "keep"
 }
@@ -224,7 +225,15 @@ async function main() {
 
     const verdict = only
       ? "narrate"
-      : decide(manifest[page], hash, fs.existsSync(target), revoice, voice, text.length)
+      : decide(
+          manifest[page],
+          hash,
+          fs.existsSync(target),
+          revoice,
+          voice,
+          text.length,
+          kind.startsWith("poem"),
+        )
     if (verdict === "short") {
       console.log(`skipped, under ${MIN_CHARS} characters: ${page} (${text.length} characters)`)
       continue

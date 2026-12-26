@@ -68,4 +68,5 @@ test("decide leaves very short pages alone, recorded or not", () => {
   assert.equal(decide(undefined, "a", false, false, "x", 350), "short")
   assert.equal(decide(old, "b", true, true, "x", 350), "short")
   assert.equal(decide(undefined, "a", false, false, "x", 1000), "narrate")
+  assert.equal(decide(undefined, "a", false, false, "x", 350, true), "narrate") // a poem
 })
