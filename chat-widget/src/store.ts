@@ -8,9 +8,30 @@ export type Step = { tool: string; [k: string]: unknown }
 export type ResumeFields = { name: string; email: string; organization: string; reason: string; message: string }
 export type EmailFields = { subject: string; body: string }
 type Progress = { state?: "open" | "sending" | "sent" | "cancelled"; note?: string }
-export type ResumeAction = Progress & { type: "resume_confirm"; fields: ResumeFields }
+export type ResumeAction = Progress & { type: "resume_confirm"; fields: ResumeFields; role?: string } // role: opened from a role check
 export type EmailAction = Progress & { type: "email_draft"; fields: EmailFields }
 export type Action = ResumeAction | EmailAction
+export type MatchRow = {
+  text: string
+  must: boolean
+  verdict: "mismatch" | "meets" | "partly" | "not_shown" | "ask"
+  note: string
+  evidence: (Omit<Source, "snippet"> & { quote: string; label: string })[]
+}
+export type MatchResult = {
+  title: string
+  verdict: "strong" | "early" | "partial" | "weak" | "none" | "unclear"
+  label: string
+  headline: string
+  reasons: string[]
+  count: string
+  relevant: string[]
+  rows: MatchRow[]
+  questions: string[]
+  follow_ups: string[]
+  notes: string[]
+  disclaimer: string
+}
 
 export type Msg = {
   id: string
@@ -21,6 +42,8 @@ export type Msg = {
   sources: Record<string, Source> // S1.. while streaming
   citations: Citation[] // final, numbered
   action?: Action
+  match?: MatchResult // role check: shown as a card, `text` is its plain version
+  roles?: string[] // role check: the post holds several, one has to be picked
   behavior?: string
   error?: boolean
   done: boolean
@@ -43,6 +66,10 @@ export type State = {
   canRegister: boolean // the server offers registration
   registered: Registration | null
   registering: boolean // the registration form is open
+  matching: boolean // the role-check form is open
+  post: string // job description in that form
+  postNote: string // why the form is open, or why the check did not run
+  postFocus: number // changes when the form should take the focus; 0 = it should not
   codeEmail: string // address a code was sent to; "" = the form still asks for one
 }
 
@@ -55,6 +82,7 @@ function load(): State {
     open: false, sessionId: `web-${uid()}`, messages: [], busy: false,
     audience: "recruiter", selection: "", usePage: true, restUntil: 0, draft: "",
     restRegister: false, canRegister: false, registered: null, registering: false, codeEmail: "",
+    matching: false, post: "", postNote: "", postFocus: 0,
   }
   try {
     fresh.registered = JSON.parse(localStorage.getItem(REGISTRATION_KEY) || "null")
@@ -67,7 +95,7 @@ function load(): State {
           : m.action
         return { ...m, action, done: true, status: undefined }
       })
-      return { ...fresh, ...saved, messages, busy: false, registered: fresh.registered }
+      return { ...fresh, ...saved, messages, busy: false, postFocus: 0, registered: fresh.registered }
     }
   } catch {
     /* private mode or corrupt entry: start fresh */
@@ -111,6 +139,6 @@ export function setRegistered(registered: Registration | null) {
   }
 }
 export function resetChat() {
-  set({ messages: [], sessionId: `web-${uid()}`, busy: false, selection: "" })
+  set({ messages: [], sessionId: `web-${uid()}`, busy: false, selection: "", matching: false, post: "", postNote: "" })
 }
 export { uid }

@@ -29,21 +29,57 @@ export async function send(text: string) {
     id: uid(), role: "user", text, steps: [], sources: {}, citations: [], done: true,
     context: { page: page?.title, selection: selection || undefined },
   }
-  const bot: Msg = { id: uid(), role: "bot", text: "", status: "Thinking", steps: [], sources: {}, citations: [], done: false }
-  set({ messages: [...s.messages, user, bot], busy: true, selection: "" })
+  set({ selection: "" })
+  await stream("/chat", { message: text, session_id: s.sessionId, page, selection }, user, "Thinking", rest)
+}
+
+/** Compare a job description with his work. The post stays in the form until there is a result. */
+export async function sendMatch(post: string, pick = "") {
+  const s = getState()
+  post = post.trim()
+  if (!post || s.busy) return
+  const first = post.split("\n", 1)[0].trim()
+  const user: Msg = {
+    id: uid(), role: "user", text: `Compare this role: ${pick || (first.length > 80 ? `${first.slice(0, 80).trim()}…` : first)}`,
+    steps: [], sources: {}, citations: [], done: true,
+  }
+  set({ matching: false, postNote: "", post, postFocus: 0 })
+  const bot = await stream("/match", { post, session_id: s.sessionId, pick }, user, "Reading the role", (user, bot, seconds, register, only) => {
+    const { draft, selection } = getState()
+    if (only !== "match") {
+      rest(user, bot, seconds, register)
+      set({ draft, selection }) // here the text goes back to the form, not to the composer
+    } else set((s) => ({ messages: s.messages.filter((m) => m.id !== user.id && m.id !== bot.id) }))
+    const when = new Date(Date.now() + seconds * 1000).toLocaleString([], { weekday: "long", hour: "numeric", minute: "2-digit" })
+    set({ matching: true, postNote: only === "match" ? `That was the last role check for now. The next one is possible on ${when}. You can still ask questions in the chat.` : "" })
+  })
+  const result = getState().messages.find((m) => m.id === bot.id)
+  if (result?.match) set({ post: "" })
+  else if (result && !result.roles) set({ matching: true }) // the text is still there to change or to try again
+}
+
+type OnPaused = (user: Msg, bot: Msg, seconds: number, register?: boolean, only?: string) => void
+
+async function stream(path: string, body: object, user: Msg, status: string, onPaused: OnPaused): Promise<Msg> {
+  const s = getState()
+  const bot: Msg = { id: uid(), role: "bot", text: "", status, steps: [], sources: {}, citations: [], done: false }
+  set({ messages: [...s.messages, user, bot], busy: true })
 
   abort = new AbortController()
   try {
-    const res = await fetch(`${apiUrl}/chat`, {
+    const res = await fetch(`${apiUrl}${path}`, {
       method: "POST",
       headers: {
         "content-type": "application/json",
         ...(s.registered && { authorization: `Bearer ${s.registered.token}` }),
       },
-      body: JSON.stringify({ message: text, session_id: s.sessionId, page, selection }),
+      body: JSON.stringify(body),
       signal: abort.signal,
     })
-    if (res.status === 429) return rest(user, bot, Number(res.headers.get("retry-after")) || 60)
+    if (res.status === 429) {
+      onPaused(user, bot, Number(res.headers.get("retry-after")) || 60)
+      return bot
+    }
     if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`)
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
     let buf = ""
@@ -57,7 +93,10 @@ export async function send(text: string) {
         buf = buf.slice(cut + 2)
         if (!line) continue
         const event = JSON.parse(line)
-        if (event.type === "paused") return rest(user, bot, event.retry_in, event.register)
+        if (event.type === "paused") {
+          onPaused(user, bot, event.retry_in, event.register, event.only)
+          return bot
+        }
         onEvent(bot.id, event)
       }
     }
@@ -75,6 +114,7 @@ export async function send(text: string) {
     set({ busy: false })
     abort = null
   }
+  return bot
 }
 
 /** Limits and spent budgets are not shown as errors: the question goes back to the composer. */
@@ -102,9 +142,10 @@ function onEvent(id: string, e: any) {
     case "token":
       return patchMsg(id, (m) => ({ text: m.text + e.content, status: undefined }))
     case "action":
+      if (e.action.type === "match_form") return set((s) => ({ matching: true, post: e.action.fields.post || s.post, postNote: "", postFocus: 0 }))
       return patchMsg(id, { action: { ...e.action, state: "open" } })
     case "done": // canonical text with [1]-style markers replaces the streamed one
-      return patchMsg(id, { text: e.answer, citations: e.citations, behavior: e.behavior, status: undefined, done: true })
+      return patchMsg(id, { text: e.answer, citations: e.citations, behavior: e.behavior, match: e.match, roles: e.roles, status: undefined, done: true })
     case "error":
       return patchMsg(id, { text: e.content, error: true, status: undefined, done: true })
   }

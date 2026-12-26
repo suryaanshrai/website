@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 import { flushSync } from "react-dom"
 import {
-  ArrowUpIcon, ArrowUpRightIcon, CheckIcon, CopyIcon, FileTextIcon, GlobeIcon, QuoteIcon, RotateCcwIcon, SquareIcon, XIcon,
+  ArrowUpIcon, ArrowUpRightIcon, CheckIcon, CopyIcon, FileTextIcon, GlobeIcon, ListChecksIcon, QuoteIcon, RotateCcwIcon, SquareIcon, XIcon,
 } from "lucide-react"
 
 import { cn } from "cn"
@@ -23,12 +23,14 @@ import {
 
 import { EmailCard } from "./EmailCard"
 import { Markdown } from "./markdown"
+import { MatchCard } from "./MatchCard"
+import { MatchForm } from "./MatchForm"
 import { Register } from "./Register"
 import {
   getState, patchMsg, resetChat, set, setRegistered, subscribe,
   type Audience, type Msg, type ResumeAction, type ResumeFields, type Source, type Step,
 } from "./store"
-import { currentPage, send, sendResume, stop } from "./stream"
+import { currentPage, send, sendMatch, sendResume, stop } from "./stream"
 
 const SITE_HOST = "suryaansh.dev"
 const SUGGESTIONS: Record<Audience, string[]> = {
@@ -39,7 +41,11 @@ const SUGGESTIONS: Record<Audience, string[]> = {
   ],
   other: ["What will I find on this site?", "Which post should I read first?", "Does he write poetry?", "How do I get in touch with him?"],
 }
+const MESSAGE_CHARS = 1000
 const AUDIENCES: [Audience, string][] = [["recruiter", "Recruiters"], ["engineer", "Engineers"], ["other", "Others"]]
+
+const openMatch = (patch: { post?: string; postNote?: string } = {}) =>
+  set({ matching: true, postNote: "", ...patch, postFocus: Date.now() })
 
 /** Open a cited source. Site pages go through Quartz's SPA router so the chat stays alive. */
 function openSource(src: Source) {
@@ -117,12 +123,19 @@ function describe(step: Step): { title: string; detail?: string } {
 
 function ResumeCard({ msg, action }: { msg: Msg; action: ResumeAction }) {
   const [fields, setFields] = useState<ResumeFields>(action.fields)
+  const [review, setReview] = useState(false) // role check only: the visitor typed everything, so it is read back once
+  const card = useRef<HTMLFormElement>(null)
   const locked = action.state !== "open"
-  const field = (key: keyof ResumeFields, label: string, type = "text") => (
+  useEffect(() => {
+    if (action.role) card.current?.querySelector<HTMLElement>(review ? "[data-review]" : "input")?.focus()
+  }, [action.role, review])
+  const field = (key: keyof ResumeFields, label: string, type = "text", maxLength = 200) => (
     <label className="flex flex-col gap-1 text-xs text-muted-foreground">
       {label}
       <Input
-        type={type} value={fields[key]} disabled={locked} required={key === "name" || key === "email"}
+        type={type} value={fields[key]} disabled={locked} maxLength={maxLength}
+        required={key === "name" || key === "email" || (key === "organization" && !!action.role)}
+        autoComplete={{ name: "name", email: "email", organization: "organization", reason: "off", message: "off" }[key]}
         onChange={(e) => setFields({ ...fields, [key]: e.target.value })}
         className="text-foreground"
       />
@@ -136,28 +149,62 @@ function ResumeCard({ msg, action }: { msg: Msg; action: ResumeAction }) {
       </div>
     )
   }
+  const title = action.role ? "Contact Suryaansh about this role" : "Request Suryaansh's résumé"
+  if (review) {
+    const rows = [["Name", fields.name], ["Email", fields.email], ["Company", fields.organization], ["Subject", fields.reason], ["Note", fields.message]]
+    return (
+      <form
+        ref={card} aria-label="Check your details" className="flex flex-col gap-3 rounded-xl border bg-card p-3.5"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!locked) sendResume(msg.id, fields)
+        }}
+      >
+        <div data-review tabIndex={-1} className="font-heading text-lg leading-tight outline-none">Are these details correct?</div>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">
+          {rows.filter(([, value]) => value.trim()).map(([label, value]) => (
+            <div key={label} className="contents">
+              <dt className="text-xs leading-5 text-muted-foreground">{label}</dt>
+              <dd className="min-w-0 wrap-anywhere whitespace-pre-wrap">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        {action.note && <p role="alert" className="text-xs text-destructive">{action.note}</p>}
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" size="sm" disabled={locked} onClick={() => setReview(false)}>Edit</Button>
+          <Button type="submit" size="sm" disabled={locked}>{action.state === "sending" ? "Sending…" : "Yes, send it"}</Button>
+        </div>
+      </form>
+    )
+  }
   return (
     <form
+      ref={card} aria-label={title}
       className="flex flex-col gap-3 rounded-xl border bg-card p-3.5"
       onSubmit={(e) => {
         e.preventDefault()
-        sendResume(msg.id, fields)
+        if (action.role) setReview(true)
+        else sendResume(msg.id, fields)
       }}
     >
       <div>
-        <div className="font-heading text-lg leading-tight">Request Suryaansh's résumé</div>
-        <p className="text-xs text-muted-foreground">Check the details. Nothing is sent until you press Send.</p>
+        <div className="font-heading text-lg leading-tight">{title}</div>
+        <p className="text-xs text-muted-foreground">
+          {action.role
+            ? "This reaches him as a résumé request that names the role. He reads it himself and replies by email."
+            : "Check the details. Nothing is sent until you press Send."}
+        </p>
       </div>
       <div className="grid grid-cols-2 gap-2.5">
         {field("name", "Name")}
         {field("email", "Email", "email")}
-        {field("organization", "Organization")}
-        {field("reason", "Reason")}
+        {field("organization", action.role ? "Company" : "Organization")}
+        {field("reason", action.role ? "Subject" : "Reason", "text", 500)}
       </div>
       <label className="flex flex-col gap-1 text-xs text-muted-foreground">
         Note to Suryaansh (optional)
         <Textarea
-          value={fields.message} disabled={locked} rows={2} className="text-foreground"
+          value={fields.message} disabled={locked} rows={2} maxLength={2000} className="text-foreground"
           onChange={(e) => setFields({ ...fields, message: e.target.value })}
         />
       </label>
@@ -167,14 +214,23 @@ function ResumeCard({ msg, action }: { msg: Msg; action: ResumeAction }) {
           onClick={() => patchMsg(msg.id, { action: { ...action, state: "cancelled" } })}>
           Cancel
         </Button>
-        <Button type="submit" size="sm" disabled={locked}>{action.state === "sending" ? "Sending…" : "Send request"}</Button>
+        <Button type="submit" size="sm" disabled={locked}>{action.role ? "Check details" : action.state === "sending" ? "Sending…" : "Send request"}</Button>
       </div>
     </form>
   )
 }
 
-function BotMessage({ msg, onRegister }: { msg: Msg; onRegister: () => void }) {
+function BotMessage({ msg, busy, onRegister }: { msg: Msg; busy: boolean; onRegister: () => void }) {
   const [copied, setCopied] = useState(false)
+  const card = useRef<HTMLDivElement>(null)
+  const hadMatch = useRef(!!msg.match)
+  useEffect(() => {
+    if (!msg.match || hadMatch.current) return
+    hadMatch.current = true
+    // after the scroller has followed the new content to its end: the verdict stands at the top of a long card
+    const t = setTimeout(() => card.current?.scrollIntoView({ block: "start" }), 120)
+    return () => clearTimeout(t)
+  }, [msg.match])
   // While streaming, markers are [S3] (tool ids), numbered here by first use.
   // After `done`, the server's canonical text uses [1].. matching msg.citations.
   const order: string[] = []
@@ -213,10 +269,33 @@ function BotMessage({ msg, onRegister }: { msg: Msg; onRegister: () => void }) {
             )}
           </Trace>
         )}
-        {msg.text && (
+        {msg.text && !msg.match && (
           <Bubble variant={msg.error ? "destructive" : "ghost"}>
             <BubbleContent><Markdown text={msg.text} cite={cite} /></BubbleContent>
           </Bubble>
+        )}
+        {msg.roles && (
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Roles in the text">
+            {msg.roles.map((r) => (
+              <Button
+                key={r} size="sm" variant="outline" disabled={busy || !getState().post} className="h-auto min-h-8 whitespace-normal"
+                onClick={() => sendMatch(getState().post, r)}
+              >
+                {r}
+              </Button>
+            ))}
+          </div>
+        )}
+        {msg.match && (
+          <MatchCard
+            ref={card} result={msg.match} busy={busy} onSource={openSource} onAsk={send} onAnother={() => openMatch()}
+            onContact={msg.action && msg.action.state !== "cancelled" ? undefined : () => patchMsg(msg.id, {
+              action: {
+                type: "resume_confirm", state: "open", role: msg.match!.title,
+                fields: { name: "", email: "", organization: "", reason: `Role: ${msg.match!.title}`, message: "" },
+              },
+            })}
+          />
         )}
         {msg.action?.type === "resume_confirm" && <ResumeCard msg={msg} action={msg.action} />}
         {msg.action?.type === "email_draft" && <EmailCard msgId={msg.id} action={msg.action} onRegister={onRegister} />}
@@ -368,6 +447,16 @@ export default function App({ mascot }: { mascot: string }) {
                       </button>
                     ))}
                   </div>
+                  <button
+                    type="button" onClick={() => openMatch()}
+                    className="flex w-full cursor-pointer items-center gap-3 rounded-xl border bg-card px-3.5 py-3 text-left transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  >
+                    <ListChecksIcon className="size-5 shrink-0 text-primary" aria-hidden />
+                    <span>
+                      <span className="block font-medium">Match a role</span>
+                      <span className="block text-xs text-muted-foreground">Paste a job description. See what fits, what does not and what to ask him.</span>
+                    </span>
+                  </button>
                   {/* numbered, ruled rows: the same pattern as the index list on the landing page */}
                   <div className="border-t">
                     {SUGGESTIONS[s.audience].map((q, i) => (
@@ -417,7 +506,7 @@ export default function App({ mascot }: { mascot: string }) {
                       </MessageContent>
                     </Message>
                   ) : (
-                    <BotMessage msg={m} onRegister={openRegister} />
+                    <BotMessage msg={m} busy={s.busy} onRegister={openRegister} />
                   )}
                 </MessageScrollerItem>
               ))}
@@ -431,7 +520,7 @@ export default function App({ mascot }: { mascot: string }) {
         {resting && (
           <p role="status" className="px-1 pb-2 text-xs text-muted-foreground">
             Patts is catching its breath and will be back at{" "}
-            {clock(s.restUntil)}. Your question is kept below.
+            {clock(s.restUntil)}. What you wrote is kept below.
             {s.restRegister && " To go on now, register your email."}
           </p>
         )}
@@ -448,6 +537,15 @@ export default function App({ mascot }: { mascot: string }) {
             }}
           />
         )}
+        {s.matching && (
+          <MatchForm
+            s={s}
+            onClose={() => {
+              set({ matching: false })
+              input.current?.focus()
+            }}
+          />
+        )}
         {confirmed && <p role="status" className="px-1 pb-2 text-xs text-muted-foreground">Email confirmed.</p>}
         <InputGroup>
           {(showPage || s.selection) && (
@@ -457,11 +555,17 @@ export default function App({ mascot }: { mascot: string }) {
             </InputGroupAddon>
           )}
           <InputGroupTextarea
-            ref={input} value={s.draft} rows={1} maxLength={1000}
+            ref={input} value={s.draft} rows={1} maxLength={MESSAGE_CHARS}
             placeholder={s.selection ? "Ask about the selected text" : "Ask about Suryaansh"}
             aria-label="Message"
             className="max-h-32 min-h-9"
             onChange={(e) => set({ draft: e.target.value })}
+            onPaste={(e) => {
+              const text = e.clipboardData.getData("text")
+              if (text.length <= MESSAGE_CHARS) return
+              e.preventDefault() // the field would silently cut it
+              openMatch({ post: text, postNote: "That is too long for a chat message. If it is a job description, compare it here." })
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault()
@@ -477,6 +581,11 @@ export default function App({ mascot }: { mascot: string }) {
             )}
           </InputGroupAddon>
         </InputGroup>
+        {s.messages.length > 0 && !s.matching && (
+          <Button variant="link" size="xs" className="mt-1.5 px-1" onClick={() => openMatch()}>
+            <ListChecksIcon aria-hidden /> Match a role
+          </Button>
+        )}
       </footer>
     </div>
   )

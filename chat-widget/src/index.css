@@ -71,7 +71,7 @@
   --muted-foreground: color-mix(in srgb, var(--site-fg) 62%, var(--site-bg));
   --accent: color-mix(in srgb, var(--site-accent) 12%, var(--site-bg));
   --accent-foreground: var(--site-fg);
-  --destructive: #c0392b;
+  --destructive: color-mix(in srgb, #c0392b 72%, var(--site-fg)); /* readable as text in both modes */
   --border: color-mix(in srgb, var(--site-accent) 26%, transparent); /* accent-tinted hairlines, as on the site */
   --input: color-mix(in srgb, var(--site-fg) 20%, transparent);
   --ring: var(--site-accent);
