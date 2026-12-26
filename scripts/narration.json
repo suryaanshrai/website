@@ -1,10 +1,94 @@
 {
+  "Blogs/AI in Software Development - A Technical Perspective.md": {
+    "hash": "f8b49d9614568f11",
+    "voice": "sadaltager"
+  },
+  "Blogs/An Evening in Bangalore.md": {
+    "hash": "54b3aa6408c256d5",
+    "voice": "en-in-storyteller-7"
+  },
+  "Blogs/Best Self Help books that Actually Help!!!!!.md": {
+    "hash": "20014abb47190182",
+    "voice": "en-au-podcaster-3"
+  },
+  "Blogs/Best programming language for Beginners.md": {
+    "hash": "a1366793d29bdc82",
+    "voice": "sadaltager"
+  },
+  "Blogs/Central vs Modular Router Registration Tradeoffs.md": {
+    "hash": "d86a8ba742792a42",
+    "voice": "sadaltager"
+  },
+  "Blogs/How Gemini-3 helped me with a critical threat on Windows.md": {
+    "hash": "d757538cd1385614",
+    "voice": "sadaltager"
+  },
+  "Blogs/My thoughts on 'Being in the moment'.md": {
+    "hash": "43eacfd9a5101d81",
+    "voice": "en-au-podcaster-3"
+  },
+  "Blogs/Never Quit.md": {
+    "hash": "0f272c078029ddc5",
+    "voice": "en-au-podcaster-3"
+  },
+  "Blogs/Obsidian Jacked - Community plugins that made the better note taking app better.md": {
+    "hash": "b1af9a2937343bf5",
+    "voice": "sadaltager"
+  },
+  "Blogs/REWRITING HISTORY - Undoing Mistakes in Git.md": {
+    "hash": "afa176c723b844cc",
+    "voice": "sadaltager"
+  },
+  "Blogs/Rabbit and Turtle - The Rabbit's POV.md": {
+    "hash": "1150f8b8b872df53",
+    "voice": "en-au-podcaster-3"
+  },
+  "Blogs/Supercharging Ubuntu - My Favorite Extensions for a Productive and Beautiful Desktop.md": {
+    "hash": "9d3e4c72372ad9bc",
+    "voice": "sadaltager"
+  },
+  "Blogs/Taking Advice.md": {
+    "hash": "095df95fa923a6fe",
+    "voice": "en-au-podcaster-3"
+  },
   "Blogs/The Joy of Manual Coding.md": {
     "hash": "2d9372a21d7fb26b",
     "voice": "sadaltager"
   },
+  "Blogs/The Pessimism Paradox - Preparing for the worst case scenarios is making your code worse.md": {
+    "hash": "3351c4999b635175",
+    "voice": "sadaltager"
+  },
+  "Blogs/The Sci-Fi world is coming to Life.md": {
+    "hash": "4da09332c84771ab",
+    "voice": "en-au-podcaster-3"
+  },
+  "Blogs/The Value of Truth - More Than Just Not Lying.md": {
+    "hash": "c0ad31e0d6bdc553",
+    "voice": "en-au-podcaster-3"
+  },
   "Blogs/Wandering the Banaras Ghats.md": {
     "hash": "c6a1cdef38079c91",
     "voice": "en-in-storyteller-7"
+  },
+  "Poetry/Communication Our only choice.md": {
+    "hash": "8150e1e995848fab",
+    "voice": "algenib"
+  },
+  "Poetry/The Fallen Rose.md": {
+    "hash": "bcd8978418db3a12",
+    "voice": "algenib"
+  },
+  "Poetry/move-move-move.md": {
+    "hash": "4638b2d721cecb94",
+    "voice": "algenib"
+  },
+  "Poetry/दिनचर्या.md": {
+    "hash": "842345195ecce600",
+    "voice": "hi-in-techagent-12"
+  },
+  "Projects/Cube Solver.md": {
+    "hash": "9f9809869078e8ca",
+    "voice": "sadaltager"
   }
 }
