@@ -1,4 +1,4 @@
-export type ContactIconName = "topmate" | "resume" | "linkedin" | "email" | "rss"
+export type ContactIconName = "topmate" | "resume" | "linkedin" | "github" | "email" | "rss"
 
 export interface ContactLink {
   label: string
@@ -16,6 +16,7 @@ export const contactLinks: ContactLink[] = [
     icon: "linkedin",
     external: true,
   },
+  { label: "GitHub", href: "https://github.com/suryaanshrai", icon: "github", external: true },
   { label: "Email", href: "mailto:contact@suryaansh.dev", icon: "email" },
   { label: "RSS", href: "/index.xml", icon: "rss" },
 ]
