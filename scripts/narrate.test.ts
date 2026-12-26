@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert"
-import { chunks, decide, speakable } from "./narrate"
+import { chunks, decide, kindOf, speakable, VOICES } from "./narrate"
 
 test("speakable keeps the prose and drops what cannot be read out", () => {
   const text = speakable(
@@ -29,12 +29,42 @@ test("chunks loses nothing and respects the size", () => {
   assert.equal(parts.join(" ").replace(/\s+/g, " "), text.replace(/\s+/g, " "))
 })
 
+test("kindOf names the kind, falls back to default and warns on unknown values", (t) => {
+  const log = t.mock.method(console, "log", () => {})
+  for (const kind of Object.keys(VOICES)) assert.equal(kindOf(kind, "a.md"), kind)
+  for (const value of ["true", true]) assert.equal(kindOf(value, "a.md"), "default")
+  for (const value of [undefined, null, "", "false", false])
+    assert.equal(kindOf(value, "a.md"), undefined)
+  assert.equal(log.mock.callCount(), 0)
+
+  for (const value of ["poetry", "constructor"]) assert.equal(kindOf(value, "a.md"), "default")
+  assert.equal(log.mock.callCount(), 2)
+  assert.match(
+    String(log.mock.calls[0].arguments[0]),
+    /a\.md.*poetry.*tech, thoughts, story, poem, default/,
+  )
+})
+
 test("decide narrates new and edited pages only, and other voices on request", () => {
   const old = { hash: "a", voice: "chatterbox" }
-  assert.equal(decide(undefined, "a", false, false), "narrate")
-  assert.equal(decide(undefined, "a", true, false), "keep")
-  assert.equal(decide(old, "a", true, false), "keep")
-  assert.equal(decide(old, "b", true, false), "narrate")
-  assert.equal(decide(old, "a", true, true), "narrate")
-  assert.equal(decide({ hash: "a", voice: "en-in-storyteller-2" }, "a", true, true), "keep")
+  const { voice } = VOICES.tech
+  assert.equal(decide(undefined, "a", false, false, voice, 2000), "narrate")
+  assert.equal(decide(undefined, "a", true, false, voice, 2000), "keep")
+  assert.equal(decide(old, "a", true, false, voice, 2000), "keep")
+  assert.equal(decide(old, "b", true, false, voice, 2000), "narrate")
+  assert.equal(decide(old, "a", true, true, voice, 2000), "narrate")
+})
+
+test("decide re-records a changed kind only with --revoice", () => {
+  const tech = { hash: "a", voice: VOICES.tech.voice }
+  assert.equal(decide(tech, "a", true, true, VOICES.tech.voice, 2000), "keep")
+  assert.equal(decide(tech, "a", true, false, VOICES.poem.voice, 2000), "keep")
+  assert.equal(decide(tech, "a", true, true, VOICES.poem.voice, 2000), "narrate")
+})
+
+test("decide leaves very short pages alone, recorded or not", () => {
+  const old = { hash: "a", voice: "chatterbox" }
+  assert.equal(decide(undefined, "a", false, false, "x", 350), "short")
+  assert.equal(decide(old, "b", true, true, "x", 350), "short")
+  assert.equal(decide(undefined, "a", false, false, "x", 1000), "narrate")
 })

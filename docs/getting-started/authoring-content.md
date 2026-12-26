@@ -35,6 +35,7 @@ Some common frontmatter fields that are natively supported by Quartz:
 - `aliases`: Other names for this note. This is a list of strings.
 - `tags`: Tags for this note.
 - `draft`: Whether to publish the page or not. This is one way to make [[private pages|pages private]] in Quartz.
+- `generate-audio`: Records the page and shows an audio player. The value picks the voice: `tech`, `thoughts`, `story`, `poem` or `default` (`true` means `default`). Leave it out, or use `false`, for no audio.
 - `date`: A string representing the day the note was published. Normally uses `YYYY-MM-DD` format.
 
 See [[Frontmatter]] for a complete list of frontmatter.

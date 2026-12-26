@@ -4,8 +4,9 @@ import { classNames } from "../util/lang"
 import audioplayerScript from "./scripts/audioplayer.inline"
 
 const AudioPlayer: QuartzComponent = ({ fileData, displayClass }: QuartzComponentProps) => {
-  // Only show audio player if the page has the generate-audio flag set to "true"
-  const hasAudio = fileData.frontmatter?.["generate-audio"] === "true"
+  // Every generate-audio value but these means audio; same rule as kindOf in scripts/narrate.ts
+  const value = String(fileData.frontmatter?.["generate-audio"] ?? "")
+  const hasAudio = !["", "false"].includes(value.trim().toLowerCase())
 
   if (!hasAudio) {
     return null

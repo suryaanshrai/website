@@ -1,11 +1,15 @@
-// Narrates pages marked `generate-audio: "true"` with Gemini text to speech.
+// Narrates pages with Gemini text to speech. The frontmatter value `generate-audio` names the kind
+// of narration, and so its voice: tech, thoughts, story, poem or default (see VOICES). "true" means
+// default. Missing, empty or false means no audio.
 //
 //   GEMINI_API_KEY=... npx tsx scripts/narrate.ts [--dry-run] [--revoice] [--only "Blogs/Never Quit.md"]
 //
-// Only new and edited pages are narrated. --revoice also replaces recordings made with another
-// voice, a few per run. --only records that one page, whether it needs it or not. MAX_CHARS caps what one run may narrate, and so what it may cost: audio is
-// 25 tokens a second at about 15 characters a second, so 20,000 characters is about 22 minutes,
-// or $0.40 at the January 2027 price of $12 per million tokens.
+// Only new and edited pages are narrated, and none shorter than MIN_CHARS. --revoice also replaces
+// recordings made with another voice than their kind has now, a few per run; a changed kind alone
+// does not. --only records that one page, whether it needs it or not. MAX_CHARS caps what one run
+// may narrate, and so what it may cost: audio is 25 tokens a second at about 15 characters a
+// second, so 20,000 characters is about 22 minutes, or $0.40 at the January 2027 price of $12 per
+// million tokens.
 import { execFileSync } from "node:child_process"
 import crypto from "node:crypto"
 import fs from "node:fs"
@@ -14,12 +18,25 @@ import { pathToFileURL } from "node:url"
 import YAML from "yaml"
 
 const MODEL = "gemini-3.8-flash-lite-tts"
-const VOICE = process.env.TTS_VOICE || "en-in-storyteller-2"
 const MAX_CHARS = Number(process.env.MAX_CHARS || 20_000)
+const MIN_CHARS = 600 // about 40 seconds of audio
 const CHUNK_CHARS = 1500 // users report the voice drifting from about 1,900 characters
 const CONTENT = "content"
 const AUDIO = "quartz/static/audios"
 const MANIFEST = "scripts/narration.json"
+
+/** The voice for each value of `generate-audio`; `style` steers how the voice reads. */
+export const VOICES = {
+  tech: { voice: "charon", style: "clear, steady and knowledgeable" },
+  thoughts: { voice: "achird", style: "warm, sincere and conversational" },
+  story: {
+    voice: "en-gb-storyteller-4",
+    style: "natural, vivid and unhurried, like a storyteller",
+  },
+  poem: { voice: "enceladus", style: "soft, slow and reflective, with room for pauses" },
+  default: { voice: "achird", style: "warm and conversational" },
+}
+export type Kind = keyof typeof VOICES
 
 export type Manifest = Record<string, { hash: string; voice: string }>
 
@@ -73,20 +90,37 @@ export function chunks(text: string, size = CHUNK_CHARS): string[] {
   return out.map((c) => c.trim()).filter(Boolean)
 }
 
+/** The kind of narration a `generate-audio` value asks for, or undefined for none. */
+export function kindOf(value: unknown, page: string): Kind | undefined {
+  const kind = String(value ?? "")
+    .trim()
+    .toLowerCase()
+  if (kind === "" || kind === "false") return undefined // AudioPlayer.tsx has the same rule
+  if (Object.hasOwn(VOICES, kind)) return kind as Kind
+  if (kind !== "true")
+    console.log(
+      `::warning::${page}: unknown generate-audio "${kind}", using default. Allowed: ${Object.keys(VOICES).join(", ")}, true, false.`,
+    )
+  return "default"
+}
+
 /** "keep" also adopts a recording that predates the manifest, until its page is edited. */
 export function decide(
   entry: Manifest[string] | undefined,
   hash: string,
   hasAudio: boolean,
   revoice: boolean,
-): "narrate" | "keep" {
+  voice: string,
+  length: number,
+): "narrate" | "keep" | "short" {
+  if (length < MIN_CHARS) return "short"
   if (!hasAudio || (entry && entry.hash !== hash)) return "narrate"
-  return revoice && entry?.voice !== VOICE ? "narrate" : "keep"
+  return revoice && entry?.voice !== voice ? "narrate" : "keep"
 }
 
 class QuotaError extends Error {}
 
-async function speak(text: string, style: string): Promise<Buffer> {
+async function speak(text: string, { voice, style }: (typeof VOICES)[Kind]): Promise<Buffer> {
   for (let attempt = 0; ; attempt++) {
     const res = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
       method: "POST",
@@ -103,7 +137,7 @@ async function speak(text: string, style: string): Promise<Buffer> {
           },
         ],
         response_format: { type: "audio", mime_type: "audio/l16" },
-        generation_config: { speech_config: [{ voice: VOICE }] },
+        generation_config: { speech_config: [{ voice }] },
       }),
       signal: AbortSignal.timeout(300_000),
     })
@@ -127,11 +161,10 @@ async function speak(text: string, style: string): Promise<Buffer> {
   }
 }
 
-async function narrate(text: string, poem: boolean, target: string) {
-  const style = poem ? "reflective and unhurried" : "warm and conversational"
+export async function narrate(text: string, kind: Kind, target: string) {
   const pause = Buffer.alloc(24_000) // half a second of 24 kHz 16-bit silence
   const parts: Buffer[] = []
-  for (const chunk of chunks(text)) parts.push(await speak(chunk, style), pause)
+  for (const chunk of chunks(text)) parts.push(await speak(chunk, VOICES[kind]), pause)
   fs.mkdirSync(path.dirname(target), { recursive: true })
   const partial = `${target}.part`
   execFileSync(
@@ -170,14 +203,24 @@ async function main() {
   if (at > 0 && !pages.length) throw new Error(`--only: no page ${only} in ${CONTENT}`)
   for (const page of pages) {
     const { data, content } = readPage(path.join(CONTENT, page))
-    if (String(data["generate-audio"]) !== "true" || String(data.draft) === "true") continue
+    if (String(data.draft) === "true") continue
+    const kind = kindOf(data["generate-audio"], page)
+    if (!kind) continue
+    const { voice } = VOICES[kind]
     const title = String(data.title || path.basename(page, ".md")).trim()
     const text = `${title.replace(/[.!?]*$/, "")}.\n\n${speakable(content)}`
     const hash = crypto.createHash("sha256").update(text).digest("hex").slice(0, 16)
     // Same name as AudioPlayer.tsx asks for: "?" is dropped.
     const target = path.join(AUDIO, page.replace(/\?/g, "").replace(/\.md$/, ".mp3"))
 
-    if (!only && decide(manifest[page], hash, fs.existsSync(target), revoice) === "keep") {
+    const verdict = only
+      ? "narrate"
+      : decide(manifest[page], hash, fs.existsSync(target), revoice, voice, text.length)
+    if (verdict === "short") {
+      console.log(`skipped, under ${MIN_CHARS} characters: ${page} (${text.length} characters)`)
+      continue
+    }
+    if (verdict === "keep") {
       manifest[page] ??= { hash, voice: "chatterbox" }
       continue
     }
@@ -186,11 +229,13 @@ async function main() {
       continue
     }
     spent += text.length
-    console.log(`${dryRun ? "would narrate" : "narrating"}: ${page} (${text.length} characters)`)
+    console.log(
+      `${dryRun ? "would narrate" : "narrating"}: ${page} (${kind}, ${text.length} characters)`,
+    )
     if (dryRun) continue
     try {
-      await narrate(text, page.startsWith("Poetry/"), target)
-      manifest[page] = { hash, voice: VOICE }
+      await narrate(text, kind, target)
+      manifest[page] = { hash, voice }
       save()
     } catch (error) {
       // The site must still deploy: the page keeps its old recording, or shows no player.
