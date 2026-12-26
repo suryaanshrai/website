@@ -4,6 +4,15 @@ on:
   push:
     branches:
       - v5
+  workflow_dispatch:
+    inputs:
+      revoice:
+        description: Also re-record old narration in the current voice
+        type: boolean
+        default: false
+      max_chars:
+        description: Most characters to narrate in this run (20000 is about 22 minutes of audio, up to $0.40)
+        default: "20000"
 
 permissions:
   contents: read
@@ -16,6 +25,8 @@ concurrency:
 
 jobs:
   build:
+    permissions:
+      contents: write # commits new narration
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -42,6 +53,9 @@ jobs:
         run: npm ci
       - name: Install Quartz plugins
         run: npx quartz plugin install
+      - name: Build chat widget (emits quartz/static/chat/widget.js)
+        working-directory: chat-widget
+        run: npm ci && npm run build
       - name: Type check
         run: npx tsc --noEmit
       # content/ is not prettier-formatted, so only the code is checked
@@ -49,6 +63,25 @@ jobs:
         run: npx prettier quartz quartz.ts --check
       - name: Test
         run: npm test
+      # Needs the repository secret GEMINI_API_KEY; without it nothing is narrated.
+      # A failure here must not stop the site from deploying.
+      - name: Narrate new and edited posts
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MAX_CHARS: ${{ inputs.max_chars || '20000' }}
+          REVOICE: ${{ inputs.revoice && '--revoice' || '' }}
+        run: |
+          [ -n "$GEMINI_API_KEY" ] || { echo "GEMINI_API_KEY is not set: skipping."; exit 0; }
+          command -v ffmpeg >/dev/null || { sudo apt-get update -q && sudo apt-get install -yq ffmpeg; }
+          npx tsx scripts/narrate.ts $REVOICE
+          # Kept in the repository, so that no recording is ever paid for twice.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add quartz/static/audios scripts/narration.json
+          git diff --cached --quiet && exit 0
+          git commit -qm "chore: narrate posts"
+          git pull -q --rebase --autostash origin v5 && git push -q origin HEAD:v5
       - name: Build Quartz
         run: npx quartz build
       - name: Upload artifact
@@ -66,3 +99,43 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  # Tell the chatbot server to pull this repo and re-ingest it. Runs after the
+  # deploy so the bot never cites a page that is not live yet. A failure here
+  # fails the workflow run, which GitHub reports by email.
+  reindex-bot:
+    needs: deploy
+    # Skipped until the repository variable BOT_URL is set (Settings > Secrets and variables > Actions).
+    if: ${{ vars.BOT_URL != '' }}
+    runs-on: ubuntu-latest
+    env:
+      BOT_URL: ${{ vars.BOT_URL }}
+      REINDEX_TOKEN: ${{ secrets.REINDEX_TOKEN }}
+    steps:
+      - name: Request reindex (5 retries if the bot server is down)
+        id: request
+        run: |
+          set -euo pipefail
+          run=$(curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 20 \
+            --max-time 30 -X POST "$BOT_URL/admin/reindex" \
+            -H "Authorization: Bearer $REINDEX_TOKEN" | jq -r '.run')
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - name: Wait for ingestion to finish
+        env:
+          RUN: ${{ steps.request.outputs.run }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 40); do   # 40 x 15s = 10 minutes
+            status=$(curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 15 \
+              "$BOT_URL/admin/reindex/status" -H "Authorization: Bearer $REINDEX_TOKEN")
+            state=$(echo "$status" | jq -r '.state'); done_run=$(echo "$status" | jq -r '.run')
+            if [ "$done_run" -ge "$RUN" ] && [ "$state" = "done" ]; then
+              echo "$status" | jq 'del(.added, .updated, .deleted) + {added: (.added|length), updated: (.updated|length), deleted: (.deleted|length)}'
+              exit 0
+            fi
+            if [ "$done_run" -ge "$RUN" ] && [ "$state" = "failed" ]; then
+              echo "::error::Bot reindex failed: $(echo "$status" | jq -r '.error')"; exit 1
+            fi
+            sleep 15
+          done
+          echo "::error::Bot reindex did not finish within 10 minutes"; exit 1

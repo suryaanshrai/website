@@ -1,0 +1,207 @@
+// Narrates pages marked `generate-audio: "true"` with Gemini text to speech.
+//
+//   GEMINI_API_KEY=... npx tsx scripts/narrate.ts [--dry-run] [--revoice] [--only "Blogs/Never Quit.md"]
+//
+// Only new and edited pages are narrated. --revoice also replaces recordings made with another
+// voice, a few per run. --only records that one page, whether it needs it or not. MAX_CHARS caps what one run may narrate, and so what it may cost: audio is
+// 25 tokens a second at about 15 characters a second, so 20,000 characters is about 22 minutes,
+// or $0.40 at the January 2027 price of $12 per million tokens.
+import { execFileSync } from "node:child_process"
+import crypto from "node:crypto"
+import fs from "node:fs"
+import path from "node:path"
+import { pathToFileURL } from "node:url"
+import YAML from "yaml"
+
+const MODEL = "gemini-3.8-flash-lite-tts"
+const VOICE = process.env.TTS_VOICE || "en-in-storyteller-2"
+const MAX_CHARS = Number(process.env.MAX_CHARS || 20_000)
+const CHUNK_CHARS = 1500 // users report the voice drifting from about 1,900 characters
+const CONTENT = "content"
+const AUDIO = "quartz/static/audios"
+const MANIFEST = "scripts/narration.json"
+
+export type Manifest = Record<string, { hash: string; voice: string }>
+
+function readPage(file: string): { data: Record<string, unknown>; content: string } {
+  const raw = fs.readFileSync(file, "utf8")
+  const m = raw.match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/)
+  return m
+    ? { data: YAML.parse(m[1]) ?? {}, content: raw.slice(m[0].length) }
+    : { data: {}, content: raw }
+}
+
+/** What a listener should hear: prose only, without markup, code, tables, images and addresses. */
+export function speakable(markdown: string): string {
+  return markdown
+    .replace(/\r\n/g, "\n")
+    .replace(/^(```|~~~)[\s\S]*?^\1.*$/gm, "")
+    .replace(/%%[\s\S]*?%%|<!--[\s\S]*?-->/g, "")
+    .replace(/<(style|script|iframe|svg)[\s\S]*?<\/\1>/gi, "")
+    .replace(/<\/?[a-z][^>]*>/gi, " ")
+    .replace(/\[!\[[^\]]*\]\([^)]*\)\]\([^)]*\)/g, "")
+    .replace(/!\[\[[^\]]*\]\]|!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/g, "$1")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/https?:\/\/\S+/g, "")
+    .replace(/^\s*\|.*\|\s*$/gm, "")
+    .replace(/^\s*>\s?(\[![^\]]*\][+-]?)?/gm, "")
+    .replace(/^\s*(#{1,6}|[-*+]|\d+\.)\s+/gm, "")
+    .replace(/^\s*([-*_]\s*){3,}$/gm, "")
+    .replace(/[*`~]+|(?<!\w)_+|_+(?!\w)/g, "")
+    .replace(
+      /\p{Extended_Pictographic}[\u{FE0F}\u{200D}\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}]*/gu,
+      "",
+    )
+    .replace(/[ \t]+/g, " ")
+    .replace(/ ?\n ?/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+}
+
+/** Splits at paragraph ends, then at sentence ends when one paragraph is too long by itself. */
+export function chunks(text: string, size = CHUNK_CHARS): string[] {
+  const out: string[] = []
+  const pieces = text
+    .split(/(?<=\n\n)/)
+    .flatMap((p) => (p.length > size ? p.split(/(?<=[.!?…]["'”’)]?\s)/) : [p]))
+  for (const piece of pieces) {
+    if (out.length && out[out.length - 1].length + piece.length <= size)
+      out[out.length - 1] += piece
+    else out.push(piece)
+  }
+  return out.map((c) => c.trim()).filter(Boolean)
+}
+
+/** "keep" also adopts a recording that predates the manifest, until its page is edited. */
+export function decide(
+  entry: Manifest[string] | undefined,
+  hash: string,
+  hasAudio: boolean,
+  revoice: boolean,
+): "narrate" | "keep" {
+  if (!hasAudio || (entry && entry.hash !== hash)) return "narrate"
+  return revoice && entry?.voice !== VOICE ? "narrate" : "keep"
+}
+
+class QuotaError extends Error {}
+
+async function speak(text: string, style: string): Promise<Buffer> {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+      method: "POST",
+      headers: {
+        "x-goog-api-key": process.env.GEMINI_API_KEY!,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        input: [
+          {
+            type: "user_input",
+            content: [{ type: "text", text, annotations: [{ type: "speech_metadata", style }] }],
+          },
+        ],
+        response_format: { type: "audio", mime_type: "audio/l16" },
+        generation_config: { speech_config: [{ voice: VOICE }] },
+      }),
+      signal: AbortSignal.timeout(300_000),
+    })
+    if (res.ok) {
+      const body = await res.json()
+      const audio = (body.steps ?? [])
+        .filter((s: { type: string }) => s.type === "model_output")
+        .flatMap((s: { content?: { type: string; data?: string }[] }) => s.content ?? [])
+        .filter((c: { type: string }) => c.type === "audio")
+        .at(-1)
+      if (!audio?.data) throw new Error("the reply held no audio")
+      return Buffer.from(audio.data, "base64")
+    }
+    const detail = (await res.text()).slice(0, 300)
+    if (attempt === 0 && (res.status === 429 || res.status >= 500)) {
+      await new Promise((r) => setTimeout(r, 30_000))
+      continue
+    }
+    if (res.status === 429) throw new QuotaError(detail)
+    throw new Error(`HTTP ${res.status}: ${detail}`)
+  }
+}
+
+async function narrate(text: string, poem: boolean, target: string) {
+  const style = poem ? "reflective and unhurried" : "warm and conversational"
+  const pause = Buffer.alloc(24_000) // half a second of 24 kHz 16-bit silence
+  const parts: Buffer[] = []
+  for (const chunk of chunks(text)) parts.push(await speak(chunk, style), pause)
+  fs.mkdirSync(path.dirname(target), { recursive: true })
+  const partial = `${target}.part`
+  execFileSync(
+    "ffmpeg",
+    // prettier-ignore
+    ["-y", "-loglevel", "error", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", "pipe:0",
+     "-b:a", "48k", "-f", "mp3", partial],
+    { input: Buffer.concat(parts) },
+  )
+  fs.renameSync(partial, target)
+}
+
+async function main() {
+  const dryRun = process.argv.includes("--dry-run")
+  const revoice = process.argv.includes("--revoice")
+  const at = process.argv.indexOf("--only")
+  const only = at > 0 ? process.argv[at + 1] : undefined
+  if (!dryRun && !process.env.GEMINI_API_KEY) {
+    console.log("GEMINI_API_KEY is not set: skipping narration.")
+    return
+  }
+  const manifest: Manifest = fs.existsSync(MANIFEST)
+    ? JSON.parse(fs.readFileSync(MANIFEST, "utf8"))
+    : {}
+  const save = () => {
+    if (dryRun) return
+    const sorted = Object.fromEntries(Object.entries(manifest).sort(([a], [b]) => (a < b ? -1 : 1)))
+    fs.writeFileSync(MANIFEST, JSON.stringify(sorted, null, 2) + "\n")
+  }
+
+  let spent = 0
+  const pages = (fs.readdirSync(CONTENT, { recursive: true }) as string[])
+    .map((f) => f.replaceAll("\\", "/"))
+    .filter((f) => f.endsWith(".md") && (at < 0 || f === only))
+    .sort()
+  if (at > 0 && !pages.length) throw new Error(`--only: no page ${only} in ${CONTENT}`)
+  for (const page of pages) {
+    const { data, content } = readPage(path.join(CONTENT, page))
+    if (String(data["generate-audio"]) !== "true" || String(data.draft) === "true") continue
+    const title = String(data.title || path.basename(page, ".md")).trim()
+    const text = `${title.replace(/[.!?]*$/, "")}.\n\n${speakable(content)}`
+    const hash = crypto.createHash("sha256").update(text).digest("hex").slice(0, 16)
+    // Same name as AudioPlayer.tsx asks for: "?" is dropped.
+    const target = path.join(AUDIO, page.replace(/\?/g, "").replace(/\.md$/, ".mp3"))
+
+    if (!only && decide(manifest[page], hash, fs.existsSync(target), revoice) === "keep") {
+      manifest[page] ??= { hash, voice: "chatterbox" }
+      continue
+    }
+    if (spent + text.length > MAX_CHARS) {
+      console.log(`left for the next run (MAX_CHARS): ${page} (${text.length} characters)`)
+      continue
+    }
+    spent += text.length
+    console.log(`${dryRun ? "would narrate" : "narrating"}: ${page} (${text.length} characters)`)
+    if (dryRun) continue
+    try {
+      await narrate(text, page.startsWith("Poetry/"), target)
+      manifest[page] = { hash, voice: VOICE }
+      save()
+    } catch (error) {
+      // The site must still deploy: the page keeps its old recording, or shows no player.
+      console.log(`::warning::Narration failed for ${page}: ${(error as Error).message}`)
+      if (error instanceof QuotaError) break
+    }
+  }
+  save()
+  console.log(
+    `${spent} characters ${dryRun ? "to narrate" : "sent"}, about ${Math.round(spent / 900)} minutes of audio.`,
+  )
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) void main()
