@@ -5,7 +5,7 @@ tags:
   - productivity
   - blog
 date: 2025-10-05
-generate-audio: "true"
+generate-audio: thoughts
 ---
 
 

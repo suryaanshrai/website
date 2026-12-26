@@ -6,7 +6,7 @@ tags:
   - thoughts
   - blog
 date: 2025-05-10
-generate-audio: "true"
+generate-audio: thoughts
 ---
 > *With an overload of information and achievers sharing their experiences and learning for free on the internet, how do you decide whom to listen? How do you decide that if what you are listen to, is legit or just some bogus quotations of beautiful words bundled together as "good advice"? How do you differ sound advice that takes you forward, and words that may make you feel good at the moment but never take you ahead?*
 

@@ -6,7 +6,7 @@ tags:
   - reviews
   - blog
 date: 2022-06-05
-generate-audio: "true"
+generate-audio: thoughts
 ---
  Here is a list of some of the best books:
 

@@ -5,7 +5,7 @@ tags:
   - projects
   - tech
 date: 2026-01-29
-generate-audio: "true"
+generate-audio: tech
 ---
 
 There is nothing quite like the feeling of a pet project actually making it out of the "abandoned" folder and into daily use. This one turned out to be one of those rare cases where a simple app genuinely fixed a headache at home.

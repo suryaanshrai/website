@@ -6,7 +6,7 @@ tags:
   - views
   - blog
 date: 2023-12-24
-generate-audio: "true"
+generate-audio: thoughts
 ---
  - "Early to bed, early to rise, makes a man healthy, wealthy and wise."
 

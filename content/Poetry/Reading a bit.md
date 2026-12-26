@@ -5,7 +5,7 @@ tags:
   - "#poetry"
   - thoughts
 date: 2025-05-31
-generate-audio: "true"
+generate-audio: poem
 ---
   
   

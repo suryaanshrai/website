@@ -5,7 +5,7 @@ tags:
   - blog
   - tech
 date: 2026-04-19
-generate-audio: "true"
+generate-audio: tech
 ---
 >[!info] The python notebook for this is at -> https://github.com/suryaanshrai/vector-analysis/blob/master/analyze.ipynb for your use and play.
 ## Introduction

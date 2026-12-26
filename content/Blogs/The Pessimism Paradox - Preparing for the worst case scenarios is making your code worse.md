@@ -6,7 +6,7 @@ tags:
   - views
   - blog
 date: 2025-10-05
-generate-audio: "true"
+generate-audio: tech
 ---
 ## The Pessimism Paradox: Why a Positive Mindset Builds Better Code
 

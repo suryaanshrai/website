@@ -4,7 +4,7 @@ description:
 tags:
   - poetry
 date: 2025-05-24
-generate-audio: "true"
+generate-audio: poem
 ---
 [![](https://blogger.googleusercontent.com/img/a/AVvXsEhnydC70BdMP02M7qc-40Luj_gW3QSoIuM4O9TudKBmmWbVF1Fgw_qG6LAYaE6nTzhlYYgdtDFCh9O2HdsSIiDsMaKviejYMw96mmESGFISiAeelIS6xz-nP9pqX9LXk102dAuKBCUX17gW2Ra8Oqo7v3lOf9IyNR_NNVWFr4DAiQO0HdAH1Gz9JLbyeXA=w574-h430)](https://www.blogger.com/blog/post/edit/3054563877724509654/300949895633914202#)
 

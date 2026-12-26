@@ -5,7 +5,7 @@ tags:
   - poetry
   - thoughts
 date: 2025-05-17
-generate-audio: "true"
+generate-audio: poem
 ---
 [![](https://blogger.googleusercontent.com/img/a/AVvXsEg88pGgWHhrK6GyFMpeYwncgJeVkOlhv2EkhgUHL801NQfXotvnulTjIvczmONWmqQHKPlVnSOgMTJ_EfhcyGgEjl4am8_H5dEFoNxSewAa6K76w6djucMPp1p1NVLYBHB-2sER1lMV9oUKXBbw3bK0LCamKYa-mfEVKNNk4iIBoypy4cnpZxJi7vEPduw=w565-h350)](https://www.blogger.com/blog/post/edit/3054563877724509654/5453481198324307472#)
 

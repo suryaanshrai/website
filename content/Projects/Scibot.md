@@ -6,6 +6,6 @@ tags:
   - projects
   - draft
 date: 2026-03-20
-generate-audio: "true"
+generate-audio: tech
 draft: "true"
 ---

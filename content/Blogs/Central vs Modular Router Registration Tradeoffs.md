@@ -5,7 +5,7 @@ tags:
   - tech
   - blog
 date: 2025-10-24
-generate-audio: "true"
+generate-audio: tech
 ---
 When building web applications, one of the most fundamental design decisions is how you organize your routes. While both Go (Gin) and Python (FastAPI) are high-performance frameworks, they approach route registration with different philosophies.
 

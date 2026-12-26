@@ -6,7 +6,7 @@ tags:
   - thoughts
   - blog
 date: 2025-05-07
-generate-audio: "true"
+generate-audio: thoughts
 ---
 [![](https://blogger.googleusercontent.com/img/a/AVvXsEgExfxsFxDQ9WWOYyzLd81ulrX18TpZqy8RVydrHW2oW92MBN0kambQI5WgMrUWEwWefrkFdjQfbNIzepLEPzrR7lJ74Y1E7Hkh4MRGocqsVJn48Vxu5F2ZGtoz1iOp9LnocQrWAmGnGH08bYJ0S816nd8t7L2-mJMZrP6fBhXd1vpl3ZRLuK-bdHrYVVo=w493-h493)](https://www.blogger.com/blog/post/edit/3054563877724509654/4938323452906637616#)
 

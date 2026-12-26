@@ -7,7 +7,7 @@ tags:
   - "#tech"
   - blog
 date: 2025-06-07
-generate-audio: "true"
+generate-audio: tech
 ---
 [![](https://blogger.googleusercontent.com/img/a/AVvXsEhsRm7xJDFkm9QT7rBLr1yqDHk2U8VG-A52rrTWJDo0QercmILuI0KXIvf5Uv_xKC1F3v0-dtwiSuKn6WKXG8_Rxm5nz_CtEmw2_2fe8RAODkxiQv-Ya--sjkj5580lQIn_fBczKnapeZN8kcGWNP7AcqtE57f6nV7b-83FPAUjc7aPruPuppsufmt4JFA=w708-h387)](https://www.blogger.com/blog/post/edit/3054563877724509654/3867026981468478451#)
 

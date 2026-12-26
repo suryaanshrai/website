@@ -6,7 +6,7 @@ tags:
   - thoughts
   - tech
 date: 2025-10-24
-generate-audio: "true"
+generate-audio: thoughts
 ---
 ### A Future That Arrived While We Were Scrolling
 

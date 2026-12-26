@@ -5,7 +5,7 @@ tags:
   - tech
   - blog
 date: 2025-11-28
-generate-audio: "true"
+generate-audio: tech
 ---
 >[!info]- Entire Gemini chat for reference
 >https://gemini.google.com/share/c0fd61f91f55

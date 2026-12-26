@@ -6,7 +6,7 @@ tags:
   - views
   - blog
 date: 2025-12-29
-generate-audio: "true"
+generate-audio: tech
 ---
 
 >[!info]- TLDR;

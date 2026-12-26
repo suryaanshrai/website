@@ -6,7 +6,7 @@ tags:
   - "#django"
   - blog
 date: 2025-06-04
-generate-audio: "true"
+generate-audio: tech
 ---
 [![](https://blogger.googleusercontent.com/img/a/AVvXsEiw_NiVDmg_1x3zXDjWf_d5VTcUCTWOnJMcRnePBwrv6fja38_Cefl3TYcQ81sojLeksDBZJ_f_neV0JNuJ4EdSSh_bZ0FPB6-JqTHJFyaH5auY0JdbmeZn0N8pT7BIPccgFBv8YZAPdEMGL_Q2Uz8dU_QPTpPojTsv1v88L9jlpT68PsfHjSCuDC5PaTg=w573-h573)](https://www.blogger.com/blog/post/edit/3054563877724509654/7964401592573262323#)
 

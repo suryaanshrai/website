@@ -5,7 +5,7 @@ tags:
   - thoughts
   - blog
 date: 2022-06-05
-generate-audio: "true"
+generate-audio: thoughts
 ---
 [![](https://literature720019509.files.wordpress.com/2019/05/road_not_taken_.jpg)](https://www.blogger.com/blog/post/edit/3054563877724509654/8289384087718739019#)
 

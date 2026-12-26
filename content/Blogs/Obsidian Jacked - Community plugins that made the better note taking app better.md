@@ -6,7 +6,7 @@ tags:
   - "#obsidian"
   - blog
 date: 2025-07-05
-generate-audio: "true"
+generate-audio: tech
 ---
 
 [![](https://blogger.googleusercontent.com/img/a/AVvXsEiGQNR4kM_Vxn2Hushu08qia94I5mnBeUeKoMSlkZfcsDAPSKP3axakf0zYtTaUQ99kCRQ_-M98PopP__JMVwXEyO3zEDdOrDUH7LJWnSCNWxXPGkVtPxOvPOVpz9Io9UFUQfC7mAX7oCYgnLY3iJCrVFNNq231pVTuJc72laLBsW5_K_7dJHNwV3MG89s=w648-h365)](https://www.blogger.com/blog/post/edit/3054563877724509654/5262731882784491446#)

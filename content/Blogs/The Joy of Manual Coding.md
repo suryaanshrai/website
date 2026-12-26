@@ -4,7 +4,7 @@ description:
 tags:
   - blog
 date: 2026-05-20
-generate-audio: "true"
+generate-audio: tech
 ---
 
 ## Weekend Getaways: The Case for Going Back to Manual Coding

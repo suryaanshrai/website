@@ -5,7 +5,7 @@ tags:
   - django
   - projects
 date: 2025-10-24
-generate-audio: "true"
+generate-audio: tech
 ---
 # Introduction
 > https://github.com/suryaanshrai/jovialText

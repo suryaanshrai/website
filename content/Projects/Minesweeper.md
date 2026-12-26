@@ -5,7 +5,7 @@ tags:
   - "#projects"
   - tech
 date: 2023-06-28
-generate-audio: "true"
+generate-audio: tech
 ---
 # A New Obsession: Building a Minesweeper AI
 

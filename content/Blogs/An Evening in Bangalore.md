@@ -6,7 +6,7 @@ tags:
   - blog
   - thoughts
 date: 2022-04-24
-generate-audio: "true"
+generate-audio: story
 ---
 This is a continuation of my [[My thoughts on 'Being in the moment'|previous post]]. Though just to recap where I left off, I asked this question-
 
