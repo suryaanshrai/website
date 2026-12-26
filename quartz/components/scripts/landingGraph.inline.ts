@@ -72,6 +72,9 @@ function readPalette(): Palette {
  *   - sizing on a ResizeObserver rather than a layout read every frame;
  *   - honouring prefers-reduced-motion;
  *   - pausing while scrolled out of view.
+ *
+ * The nudge is far weaker than the design's (0.008, not 0.06) and skips the node
+ * closest to the cursor: at full strength every node fled before it could be grabbed.
  */
 function buildGraph(host: HTMLElement) {
   // The SPA morph can replace this element; `dataset.built` would then survive
@@ -138,42 +141,72 @@ function buildGraph(host: HTMLElement) {
   let mx = -1
   let my = -1
   let drag: number | null = null
+  let grabOffset = [0, 0]
+  let closest = -1
+  let near = -1
+  let downAt: [number, number] | null = null
+
+  const REACH = 28
+  const findNear = () => {
+    if (drag !== null) return
+    let best = Infinity
+    closest = -1
+    if (mx > 0) {
+      nodes.forEach((n, i) => {
+        const px = Math.hypot((n.x - mx) * canvas.width, (n.y - my) * canvas.height) / dpr
+        // The current node keeps a small lead, so the highlight does not flicker between two.
+        const d = i === near ? px - 6 : px
+        if (d < best) {
+          best = d
+          closest = i
+        }
+      })
+    }
+    near = best < REACH ? closest : -1
+    host.style.cursor = near >= 0 ? "grab" : ""
+  }
 
   const onPointerMove = (e: PointerEvent) => {
     const b = host.getBoundingClientRect()
     mx = (e.clientX - b.left) / b.width
     my = (e.clientY - b.top) / b.height
     if (drag !== null) {
-      nodes[drag].x = mx
-      nodes[drag].y = my
+      nodes[drag].x = mx + grabOffset[0]
+      nodes[drag].y = my + grabOffset[1]
       nodes[drag].vx = 0
       nodes[drag].vy = 0
     }
+    paint()
     start()
   }
   const onPointerLeave = () => {
     mx = -1
     my = -1
     drag = null
+    paint()
   }
-  const onPointerDown = () => {
-    let best: number | null = null
-    let bd = 0.05
-    nodes.forEach((n, i) => {
-      const d = Math.hypot(n.x - mx, n.y - my)
-      if (d < bd) {
-        bd = d
-        best = i
-      }
-    })
-    drag = best
-    host.style.cursor = drag !== null ? "grabbing" : "grab"
+  const onPointerDown = (e: PointerEvent) => {
+    downAt = [e.clientX, e.clientY]
+    onPointerMove(e)
+    if (near < 0) return
+    drag = near
+    grabOffset = [nodes[near].x - mx, nodes[near].y - my]
+    host.style.cursor = "grabbing"
   }
   const onPointerUp = () => {
     drag = null
-    host.style.cursor = "grab"
+    paint()
   }
 
+  // A click opens the real graph; a drag that ends here does not.
+  const onClick = (e: MouseEvent) => {
+    // The graph plugin closes its overlay on any click outside it, this one included.
+    e.stopPropagation()
+    if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return
+    document.querySelector<HTMLElement>(".landing-graph-copy .global-graph-icon")?.click()
+  }
+
+  host.addEventListener("click", onClick)
   host.addEventListener("pointermove", onPointerMove)
   host.addEventListener("pointerleave", onPointerLeave)
   host.addEventListener("pointerdown", onPointerDown)
@@ -195,21 +228,22 @@ function buildGraph(host: HTMLElement) {
       if ((n.x < 0.04 && n.vx < 0) || (n.x > 0.96 && n.vx > 0)) n.vx *= -1
       if ((n.y < 0.05 && n.vy < 0) || (n.y > 0.95 && n.vy > 0)) n.vy *= -1
 
-      if (mx > 0) {
+      if (mx > 0 && i !== closest) {
         const dx = n.x - mx
         const dy = n.y - my
         const d = Math.hypot(dx, dy)
         if (d < 0.18 && d > 0.001) {
           // The cursor displaces nodes directly rather than accelerating them,
           // so they part around it and settle back instead of being flung.
-          n.x += (dx / d) * (0.18 - d) * 0.06
-          n.y += (dy / d) * (0.18 - d) * 0.06
+          n.x += (dx / d) * (0.18 - d) * 0.008
+          n.y += (dy / d) * (0.18 - d) * 0.008
         }
       }
     }
   }
 
   function paint() {
+    findNear()
     const W = canvas.width
     const H = canvas.height
     ctx!.clearRect(0, 0, W, H)
@@ -231,11 +265,10 @@ function buildGraph(host: HTMLElement) {
       ctx!.stroke()
     })
 
-    nodes.forEach((n) => {
-      const near = mx > 0 && Math.hypot(n.x - mx, n.y - my) < 0.06
+    nodes.forEach((n, i) => {
       ctx!.beginPath()
-      ctx!.arc(n.x * W, n.y * H, n.r * dpr * (near ? 1.7 : 1), 0, Math.PI * 2)
-      ctx!.fillStyle = near ? palette.hover : n.hub ? palette.hub : palette.node
+      ctx!.arc(n.x * W, n.y * H, n.r * dpr * (i === near ? 1.7 : 1), 0, Math.PI * 2)
+      ctx!.fillStyle = i === near ? palette.hover : n.hub ? palette.hub : palette.node
       ctx!.fill()
     })
   }
@@ -322,6 +355,7 @@ function buildGraph(host: HTMLElement) {
       visibility.disconnect()
       document.removeEventListener("themechange", onThemeChange)
       reduceMotion.removeEventListener("change", onMotionPreferenceChange)
+      host.removeEventListener("click", onClick)
       host.removeEventListener("pointermove", onPointerMove)
       host.removeEventListener("pointerleave", onPointerLeave)
       host.removeEventListener("pointerdown", onPointerDown)

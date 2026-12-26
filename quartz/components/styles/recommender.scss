@@ -1,0 +1,110 @@
+.recommender {
+  margin: 2.5rem 0;
+  padding: 28px 26px;
+  border: 1px solid var(--qz-border);
+  border-radius: 18px;
+  background: var(--qz-surface);
+
+  h2 {
+    margin: 0 0 18px;
+    font-family: var(--titleFont);
+    font-weight: 400;
+    font-size: clamp(1.6rem, 3vw, 2.2rem);
+    line-height: 1.15;
+    color: var(--dark);
+  }
+
+  .recommender-italic {
+    font-style: italic;
+    color: var(--secondary);
+  }
+
+  button {
+    min-height: 40px;
+    padding: 0 16px;
+    border: 1px solid var(--lightgray);
+    border-radius: 999px;
+    background: none;
+    color: var(--darkgray);
+    font-family: var(--bodyFont);
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition:
+      background-color var(--qz-feedback) ease,
+      color var(--qz-feedback) ease;
+
+    &:hover {
+      color: var(--dark);
+      background: var(--highlight);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--secondary);
+      outline-offset: 3px;
+    }
+
+    &[aria-pressed="true"] {
+      border-color: var(--secondary);
+      color: var(--secondary);
+    }
+  }
+
+  .recommender-kinds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+
+    button {
+      text-transform: capitalize;
+    }
+  }
+
+  .recommender-go {
+    background: var(--dark);
+    border-color: var(--dark);
+    color: var(--light);
+
+    &:hover {
+      background: var(--secondary);
+      border-color: var(--secondary);
+      color: var(--light);
+    }
+  }
+
+  .recommender-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px solid var(--lightgray);
+    background: none;
+    color: var(--dark);
+    text-decoration: none;
+
+    &:hover .recommender-title {
+      color: var(--secondary);
+    }
+  }
+
+  .recommender-kind {
+    font-family: var(--codeFont);
+    font-size: 0.68rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gray);
+  }
+
+  .recommender-title {
+    font-family: var(--titleFont);
+    font-size: 1.8rem;
+    line-height: 1.15;
+  }
+
+  .recommender-note {
+    max-width: 60ch;
+    line-height: 1.6;
+    color: var(--darkgray);
+  }
+}

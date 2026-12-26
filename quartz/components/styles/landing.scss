@@ -12,8 +12,16 @@ body[data-slug="index"] {
     position: absolute !important;
     pointer-events: none !important;
 
-    & > *:not(.animation-container):not(.site-mobile-nav) {
+    &
+      > *:not(.animation-container):not(.site-mobile-nav):not(.surya-chat-launcher):not(
+        #surya-chat
+      ) {
       display: none !important;
+    }
+
+    // the footer itself is click-through here; the chat launcher must not be
+    & > .surya-chat-launcher {
+      pointer-events: auto !important;
     }
   }
 

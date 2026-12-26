@@ -22,6 +22,7 @@ const GLOBAL_AFTER_BODY = [
   Component.MobileNav(),
   Component.SpaceBackground(),
   Component.MagnetCursor(),
+  Component.ChatWidget({ apiUrl: "https://bot.suryaansh.dev" }),
   Component.Comments({
     provider: "remark42",
     options: {
@@ -67,6 +68,9 @@ for (const [pageType, pt] of Object.entries(layout.byPageType)) {
   // frames/SiteFrame.tsx) rather than Quartz's three-column grid. See that file
   // for why: the stock frame nests the top rail inside the middle grid column.
   pt.frame = "site"
+  if (pageType === "folder") {
+    pt.beforeBody = [...(pt.beforeBody ?? []), Component.Recommender()]
+  }
   if (pageType !== "content") {
     pt.afterBody = [...(pt.afterBody ?? []), ...GLOBAL_AFTER_BODY]
   }

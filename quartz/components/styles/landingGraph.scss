@@ -43,7 +43,7 @@
   border-radius: 18px;
   background: var(--qz-surface);
   overflow: hidden;
-  cursor: grab;
+  cursor: pointer;
   touch-action: none;
 
   // The graph is the page's signature element; at 300px on a phone it read as a

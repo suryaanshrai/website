@@ -14,12 +14,14 @@ import Landing from "./Landing"
 import LandingGraphTeaser from "./LandingGraphTeaser"
 import LandingFooterQuote from "./LandingFooterQuote"
 import RecentWriting from "./RecentWriting"
+import Recommender from "./Recommender"
 import AboutHero from "./AboutHero"
 import ContactCards from "./ContactCards"
 import AudioPlayer from "./AudioPlayer"
 import Footer from "./Footer"
 import Comments from "./Comments"
 import SpaceBackground from "./SpaceBackground"
+import ChatWidget from "./ChatWidget"
 
 export { componentRegistry, defineComponent } from "./registry"
 export { External } from "./external"
@@ -43,10 +45,12 @@ export {
   LandingGraphTeaser,
   LandingFooterQuote,
   RecentWriting,
+  Recommender,
   AboutHero,
   ContactCards,
   AudioPlayer,
   Footer,
   Comments,
   SpaceBackground,
+  ChatWidget,
 }

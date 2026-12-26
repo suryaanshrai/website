@@ -1,0 +1,99 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* This stylesheet is injected into the widget's shadow root, so the theme lives
+   on :host. Every colour is derived from the Quartz site variables (--light,
+   --dark, --secondary...), which inherit through the shadow boundary: light and
+   dark mode follow the site with no separate dark styles. The fallbacks are for
+   `vite dev`, where the site variables do not exist. */
+
+@theme inline {
+  --font-sans: var(--bodyFont, "Space Grotesk"), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--headerFont, "Instrument Serif"), ui-serif, Georgia, serif;
+  --font-mono: var(--codeFont, "JetBrains Mono"), ui-monospace, monospace;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --color-tertiary: var(--site-tertiary);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+}
+
+:host {
+  --site-bg: var(--light, #ece1c8);
+  --site-fg: var(--dark, #2b2013);
+  --site-accent: var(--secondary, #7a2f24);
+  --site-tertiary: var(--tertiary, #3f6b64);
+  /* on :host, not below: Tailwind computes --radius-md etc. here, and an unset
+     --radius left every arbitrary-radius button square */
+  --radius: 0.625rem; /* the site's panel radius */
+
+  all: initial; /* nothing from the page leaks in except custom properties */
+  color-scheme: inherit; /* or scrollbars stay white in dark mode */
+  font-family: var(--font-sans);
+  color: var(--site-fg);
+}
+
+/* shadcn's tokens go one level down: `--secondary` means "accent colour" on the
+   site and "quiet surface" in shadcn, so both cannot be set on the same element. */
+:host > div {
+  --background: var(--site-bg);
+  --foreground: var(--site-fg);
+  --card: color-mix(in srgb, var(--site-fg) 3%, var(--site-bg));
+  --card-foreground: var(--site-fg);
+  --popover: color-mix(in srgb, var(--site-fg) 4%, var(--site-bg));
+  --popover-foreground: var(--site-fg);
+  --primary: var(--site-accent);
+  --primary-foreground: var(--site-bg);
+  --secondary: color-mix(in srgb, var(--site-fg) 9%, var(--site-bg));
+  --secondary-foreground: var(--site-fg);
+  --muted: color-mix(in srgb, var(--site-fg) 6%, var(--site-bg));
+  --muted-foreground: color-mix(in srgb, var(--site-fg) 62%, var(--site-bg));
+  --accent: color-mix(in srgb, var(--site-accent) 12%, var(--site-bg));
+  --accent-foreground: var(--site-fg);
+  --destructive: #c0392b;
+  --border: color-mix(in srgb, var(--site-accent) 26%, transparent); /* accent-tinted hairlines, as on the site */
+  --input: color-mix(in srgb, var(--site-fg) 20%, transparent);
+  --ring: var(--site-accent);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+}
+
+@keyframes sb-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

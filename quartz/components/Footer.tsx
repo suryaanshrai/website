@@ -1,16 +1,11 @@
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "./types"
+import { ContactLink } from "../contactLinks"
+import ContactIcon from "./ContactIcon"
 import style from "./styles/footer.scss"
 
 interface Options {
   links?: Record<string, string>
-  iconLinks?: Array<{
-    label: string
-    href: string
-    src: string
-    external?: boolean
-    spinOnHover?: boolean
-    size?: "normal" | "large"
-  }>
+  iconLinks?: ContactLink[]
 }
 
 export default ((opts?: Options) => {
@@ -23,32 +18,17 @@ export default ((opts?: Options) => {
           {iconLinks.map((link) => {
             const rel = link.external ? "noopener noreferrer" : undefined
             const target = link.external ? "_blank" : undefined
-
-            const sizeClass = link.size === "large" ? "footerIconLarge" : ""
-            const spinClass = link.spinOnHover ? "footerIconSpin" : ""
-            const imgClass = ["footerIcon", sizeClass, spinClass].filter(Boolean).join(" ")
             return (
               <li>
                 <a
                   class="footerIconLink"
                   href={link.href}
                   aria-label={link.label}
-                  title={link.label}
+                  data-tip={link.label}
                   rel={rel}
                   target={target}
                 >
-                  {/* The icons are square and CSS-sized; the attributes exist to
-                      give the box an intrinsic aspect ratio so the footer row
-                      doesn't reflow as they decode. */}
-                  <img
-                    class={imgClass}
-                    src={link.src}
-                    alt=""
-                    width={32}
-                    height={32}
-                    loading="lazy"
-                    decoding="async"
-                  />
+                  <ContactIcon name={link.icon} className="footerIcon" />
                 </a>
               </li>
             )

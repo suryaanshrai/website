@@ -1,5 +1,6 @@
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "./types"
 import { contactLinks } from "../contactLinks"
+import ContactIcon from "./ContactIcon"
 // @ts-ignore
 import styles from "./styles/contactCards.scss"
 
@@ -23,15 +24,7 @@ const ContactCards: QuartzComponent = ({ fileData }: QuartzComponentProps) => {
           const target = link.external ? "_blank" : undefined
           return (
             <a href={link.href} class="contact-card" rel={rel} target={target} data-magnet>
-              <img
-                class="contact-card-icon"
-                src={link.src}
-                alt=""
-                width={24}
-                height={24}
-                loading="lazy"
-                decoding="async"
-              />
+              <ContactIcon name={link.icon} className="contact-card-icon" />
               <span class="contact-card-label">{link.label}</span>
               <span class="contact-card-value">{link.href.replace(/^mailto:/, "")}</span>
             </a>

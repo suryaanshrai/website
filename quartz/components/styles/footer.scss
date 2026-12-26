@@ -6,7 +6,6 @@ footer {
   text-align: center;
   margin-top: 2rem;
   margin-bottom: 4rem;
-  opacity: 0.7;
 
   & ul {
     list-style: none;
@@ -26,6 +25,7 @@ footer {
   }
 
   & a.footerIconLink {
+    position: relative;
     width: 2.75rem;
     height: 2.75rem;
     display: inline-flex;
@@ -33,16 +33,18 @@ footer {
     justify-content: center;
     border-radius: 999px;
     text-decoration: none;
+    color: var(--darkgray);
 
     transition:
       transform 120ms ease,
       background-color 120ms ease,
-      opacity 120ms ease;
+      color 120ms ease;
   }
 
   & a.footerIconLink:hover {
     transform: translateY(-1px);
-    opacity: 1;
+    color: var(--secondary);
+    background-color: var(--highlight);
   }
 
   & a.footerIconLink:focus-visible {
@@ -50,30 +52,46 @@ footer {
     outline-offset: 3px;
   }
 
+  // The name on hover, in the site's own type instead of the browser's grey box.
+  & a.footerIconLink::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 0.5rem);
+    left: 50%;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--qz-border);
+    border-radius: 999px;
+    background: var(--qz-surface);
+    color: var(--dark);
+    font-family: var(--codeFont);
+    font-size: 0.68rem;
+    line-height: 1;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, 6px);
+    transition:
+      opacity var(--qz-feedback) ease,
+      transform var(--qz-feedback) var(--qz-ease);
+  }
+
+  & a.footerIconLink:focus-visible::after {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  // Not on touch, where a tap would leave the label hanging.
+  @media (hover: hover) {
+    & a.footerIconLink:hover::after {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  }
+
   .footerIcon {
-    width: 1.85rem;
-    height: 1.85rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .footerIconLarge {
-    width: 2.15rem;
-    height: 2.15rem;
-  }
-
-  img.footerIcon {
-    object-fit: contain;
-  }
-
-  .footerIconSpin {
-    transition: transform 450ms ease;
-    transform-origin: 50% 50%;
-    will-change: transform;
-  }
-
-  a.footerIconLink:hover .footerIconSpin {
-    transform: rotate(360deg);
+    width: 1.35rem;
+    height: 1.35rem;
   }
 }

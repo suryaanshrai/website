@@ -223,16 +223,12 @@ html {
 }
 
 // Sticky `:hover` is the other half of the "tap bounce": on touch, :hover
-// latches after a tap and never clears, so the footer icons stayed rotated 360°
-// and lifted, and row titles stayed in the accent colour. Confine every
+// latches after a tap and never clears, so the footer icons stayed lifted
+// and row titles stayed in the accent colour. Confine every
 // decorative hover to devices that can actually hover, and give touch a real,
 // self-clearing :active instead.
 @media (hover: none) {
   footer a.footerIconLink:hover {
-    transform: none;
-  }
-
-  footer a.footerIconLink:hover .footerIconSpin {
     transform: none;
   }
 
