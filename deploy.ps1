@@ -5,32 +5,26 @@ param (
 # Anchor everything to the script's own folder so this works no matter
 # which worktree/directory it's sitting in (quartz, quartz-v5, etc.)
 $RepoRoot = $PSScriptRoot
-$SourcePath = "D:\COde\Obsidian\My Notebook\My Notebook\Surya\*Website\*"
+$SourcePath = "D:\COde\My Notebook\Surya\Website"
 
 # --- 1. UPDATE WEBSITE CONTENT ---
+# Without this, a moved vault empties content\ and the sync below publishes an empty site.
+if (-not (Test-Path "$SourcePath\index.md")) { throw "No notes found at $SourcePath. Nothing was changed." }
 if (Test-Path "$RepoRoot\content") { Remove-Item "$RepoRoot\content\*" -Recurse -Force }
 else { New-Item -Type Directory "$RepoRoot\content" | Out-Null }
 
-Copy-Item -Path $SourcePath -Destination "$RepoRoot\content\" -Recurse -Force
+Copy-Item -Path "$SourcePath\*" -Destination "$RepoRoot\content\" -Recurse -Force
 
-# # --- 2. UPDATE TTS CONTENT ---
-# if (Test-Path "$RepoRoot\..\text-to-speech-local\content") { Remove-Item "$RepoRoot\..\text-to-speech-local\content\*" -Recurse -Force }
-# else { New-Item -Type Directory "$RepoRoot\..\text-to-speech-local\content" | Out-Null }
+# Obsidian writes links from the vault's root; the site's root is this folder.
+# .NET file calls: Windows PowerShell's Get-Content would garble UTF-8.
+foreach ($note in Get-ChildItem "$RepoRoot\content" -Recurse -Filter *.md) {
+    $text = [IO.File]::ReadAllText($note.FullName)
+    $fixed = $text -replace '\[\[Surya/Website/((?:[^\]|]*/)?([^\]|/]+))\]\]', '[[$1|$2]]' -replace '\[\[Surya/Website/', '[['
+    if ($fixed -cne $text) { [IO.File]::WriteAllText($note.FullName, $fixed) }
+}
 
-# Copy-Item -Path $SourcePath -Destination "$RepoRoot\..\text-to-speech-local\content\" -Recurse -Force
-
-# # --- 3. RUN PYTHON & SYNC ---
-# if (-not $SkipTts) {
-#     Set-Location "$RepoRoot\..\text-to-speech-local"
-#     & ".\.venv\Scripts\python.exe" "main2.py"
-# }
-
-# # Copy Audios
-# Straight into quartz\static: Quartz publishes that folder as /static/, which
-# is where the audio player looks. Nothing else copies them in at build time.
-$AudioDest = "$RepoRoot\quartz\static\audios"
-if (-not (Test-Path $AudioDest)) { New-Item -Type Directory $AudioDest | Out-Null }
-Copy-Item "$RepoRoot\..\text-to-speech-local\audios\*" "$AudioDest\" -Recurse -Force
+# Narration is recorded by the GitHub deploy workflow (scripts/narrate.ts), which commits the
+# MP3s to quartz\static\audios. The sync below pulls them.
 
 # # Final Sync
 # (calling node directly instead of `npx quartz sync` - npx resolves the
