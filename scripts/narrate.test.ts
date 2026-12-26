@@ -1,6 +1,20 @@
 import test from "node:test"
 import assert from "node:assert"
-import { chunks, decide, kindOf, speak, speakable, VOICES } from "./narrate"
+import { execFileSync } from "node:child_process"
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
+import {
+  chunks,
+  decide,
+  kindOf,
+  MismatchError,
+  narrate,
+  PYTHON,
+  speak,
+  speakable,
+  VOICES,
+} from "./narrate"
 
 test("speakable says arrows and equal signs in words", () => {
   assert.equal(speakable("Pick one -> **a == b**"), "Pick one: a equals b")
@@ -105,4 +119,40 @@ test("speak retries a busy server, a lost connection and a take that is cut shor
 
   replies.push(...Array(4).fill(take(20, "incomplete")))
   await assert.rejects(speak("a".repeat(150), VOICES.tech), /bad take: incomplete/)
+})
+
+test("narrate records a take that differs once more, and gives up on the second", async (t) => {
+  const audio = Buffer.alloc(480_000).toString("base64")
+  const calls = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      status: "completed",
+      steps: [{ type: "model_output", content: [{ type: "audio", data: audio }] }],
+    }),
+  )
+  const target = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "narrate-")), "a.mp3")
+  await assert.rejects(
+    narrate("Some text.", "tech", target, () => "extra words"),
+    MismatchError,
+  )
+  assert.equal(calls.mock.callCount(), 2)
+  assert.ok(!fs.existsSync(target))
+})
+
+test("the transcript check finds repeated, invented and missing passages, not misheard words", () => {
+  const word = (i: number) => `w${i}`
+  const text = Array.from({ length: 60 }, (_, i) => word(i))
+  const made = Array.from({ length: 20 }, (_, i) => `made${i}`)
+  const cases = [
+    text,
+    text.map((w, i) => (i % 9 ? w : `${w}x`)),
+    [...text.slice(0, 40), ...text.slice(20)],
+    [...text.slice(0, 30), ...made, ...text.slice(30)],
+    [...text.slice(0, 30), ...text.slice(45)],
+  ]
+  const code =
+    "import sys, json; sys.path.insert(0, 'scripts'); from check_narration import differences as d;" +
+    "t, *c = json.loads(sys.argv[1]); print(json.dumps([len(d(t, h)) for h in c]))"
+  const input = JSON.stringify([text, ...cases].map((c) => c.join(" ")))
+  const found = execFileSync(PYTHON, ["-B", "-c", code, input]).toString()
+  assert.deepEqual(JSON.parse(found), [0, 0, 1, 1, 1])
 })

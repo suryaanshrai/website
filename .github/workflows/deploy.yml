@@ -73,7 +73,10 @@ jobs:
           REVOICE: ${{ inputs.revoice && '--revoice' || '' }}
         run: |
           [ -n "$GEMINI_API_KEY" ] || { echo "GEMINI_API_KEY is not set: skipping."; exit 0; }
+          npx tsx scripts/narrate.ts --dry-run $REVOICE > /tmp/plan && cat /tmp/plan
+          grep -q "^would narrate" /tmp/plan || exit 0
           command -v ffmpeg >/dev/null || { sudo apt-get update -q && sudo apt-get install -yq ffmpeg; }
+          pip3 install -q faster-whisper==1.2.1 # writes each take down, to compare it with the text
           npx tsx scripts/narrate.ts $REVOICE
           # Kept in the repository, so that no recording is ever paid for twice.
           git config user.name "github-actions[bot]"

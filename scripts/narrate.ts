@@ -10,6 +10,10 @@
 // may narrate, and so what it may cost: audio is 25 tokens a second at about 15 characters a
 // second, so 20,000 characters is about 22 minutes, or $0.20 at the January 2027 flex price of $6
 // per million tokens.
+//
+// Every take is written down by Whisper on this computer (check_narration.py) and compared with the
+// text. One that differs is recorded once more; if that differs too, the page is left as it was and
+// marked "rejected" in the manifest, so that no later run pays for it until its text changes.
 import { execFileSync } from "node:child_process"
 import crypto from "node:crypto"
 import fs from "node:fs"
@@ -25,6 +29,7 @@ const WAITS = [30, 60, 120] // seconds before each retry; flex requests are turn
 const CONTENT = "content"
 const AUDIO = "quartz/static/audios"
 const MANIFEST = "scripts/narration.json"
+export const PYTHON = process.platform === "win32" ? "python" : "python3"
 
 /** The voice for each value of `generate-audio`; `style` steers how the voice reads. */
 export const VOICES = {
@@ -47,7 +52,7 @@ export const VOICES = {
 }
 export type Kind = keyof typeof VOICES
 
-export type Manifest = Record<string, { hash: string; voice: string }>
+export type Manifest = Record<string, { hash: string; voice: string; rejected?: string }>
 
 function readPage(file: string): { data: Record<string, unknown>; content: string } {
   const raw = fs.readFileSync(file, "utf8")
@@ -133,6 +138,7 @@ export function decide(
 }
 
 class QuotaError extends Error {}
+export class MismatchError extends Error {}
 
 export async function speak(
   text: string,
@@ -186,10 +192,26 @@ export async function speak(
   }
 }
 
-export async function narrate(text: string, kind: Kind, target: string) {
+/** Where a take says something else than its text, or "" for a good one. */
+function mismatch(text: string, pcm: Buffer, kind: Kind): string {
+  const args = ["scripts/check_narration.py", text]
+  if (kind === "story-indian") args.push("--quotes-hindi")
+  return execFileSync(PYTHON, args, { input: pcm }).toString().trim()
+}
+
+export async function narrate(text: string, kind: Kind, target: string, check = mismatch) {
   const pause = Buffer.alloc(24_000) // half a second of 24 kHz 16-bit silence
   const parts: Buffer[] = []
-  for (const chunk of chunks(text)) parts.push(await speak(chunk, VOICES[kind]), pause)
+  for (const chunk of chunks(text)) {
+    let pcm = await speak(chunk, VOICES[kind])
+    // Whisper models that are small enough to run here do not understand Hindi well.
+    if (kind !== "poem-hindi" && check(chunk, pcm, kind)) {
+      pcm = await speak(chunk, VOICES[kind])
+      const wrong = check(chunk, pcm, kind)
+      if (wrong) throw new MismatchError(`two takes differ from the text: ${wrong}`)
+    }
+    parts.push(pcm, pause)
+  }
   fs.mkdirSync(path.dirname(target), { recursive: true })
   const partial = `${target}.part`
   execFileSync(
@@ -211,6 +233,12 @@ async function main() {
     console.log("GEMINI_API_KEY is not set: skipping narration.")
     return
   }
+  // Before anything is paid for: without the check, nothing is recorded.
+  if (!dryRun)
+    execFileSync(PYTHON, [
+      "-c",
+      "from faster_whisper import WhisperModel; WhisperModel('base.en', device='cpu', compute_type='int8')",
+    ])
   const manifest: Manifest = fs.existsSync(MANIFEST)
     ? JSON.parse(fs.readFileSync(MANIFEST, "utf8"))
     : {}
@@ -238,6 +266,12 @@ async function main() {
     // Same name as AudioPlayer.tsx asks for: "?" is dropped.
     const target = path.join(AUDIO, page.replace(/\?/g, "").replace(/\.md$/, ".mp3"))
 
+    if (!only && manifest[page]?.rejected === hash) {
+      console.log(
+        `::warning::${page}: its recording did not match the text. Edit the text, or try again with --only "${page}".`,
+      )
+      continue
+    }
     const verdict = only
       ? "narrate"
       : decide(
@@ -273,6 +307,10 @@ async function main() {
     } catch (error) {
       // The site must still deploy: the page keeps its old recording, or shows no player.
       console.log(`::warning::Narration failed for ${page}: ${(error as Error).message}`)
+      if (error instanceof MismatchError) {
+        manifest[page] = { hash: "", voice: "", ...manifest[page], rejected: hash }
+        save()
+      }
       if (error instanceof QuotaError) break
     }
   }
