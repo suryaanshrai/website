@@ -54,6 +54,7 @@ export const layout = await loadQuartzLayout({
         Component.AboutHero(),
         Component.ContactCards(),
       ],
+      afterBody: [Component.AuthorNote(), ...(contentBase.afterBody ?? []), ...GLOBAL_AFTER_BODY],
     },
   },
 })
