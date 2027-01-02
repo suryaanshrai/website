@@ -30,6 +30,12 @@
   --qz-feedback: 0.28s;
 }
 
+// Running text sits right on the nebula, whose bright clouds swallow the theme's muted ink.
+// Only the text of a page: menus, labels and dates keep the quieter colour.
+:root[saved-theme="dark"] article {
+  --darkgray: #d8d2e5;
+}
+
 // The table-of-contents plugin's own CSS only dims inactive links via
 // opacity on a single color. The design uses a left accent bar instead:
 // muted text + faint line for inactive items, full-contrast text + a

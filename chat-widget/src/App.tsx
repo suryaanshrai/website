@@ -340,20 +340,20 @@ export default function App({ mascot }: { mascot: string }) {
                       </span>
                     </button>
                   )}
-                  {/* numbered, ruled rows: the same pattern as the index list on the landing page */}
-                  <div className="border-t">
+                  {/* quiet until pointed at: the visitor's own question comes first */}
+                  <div className="text-muted-foreground">
                     {SUGGESTIONS[s.audience].map((q, i) => (
                       <button
                         key={q} type="button" disabled={resting} onClick={() => send(q)}
-                        className="group flex w-full cursor-pointer items-baseline gap-3 border-b px-1 py-2.5 text-left transition-colors hover:text-primary focus-visible:bg-accent focus-visible:text-primary focus-visible:outline-none"
+                        className="group flex w-full cursor-pointer items-baseline gap-3 border-b px-1 py-2.5 text-left transition-colors last:border-b-0 hover:text-primary focus-visible:bg-accent focus-visible:text-primary focus-visible:outline-none"
                       >
-                        <span className="font-mono text-[0.62rem] tracking-[0.16em] text-muted-foreground">0{i + 1}</span>
+                        <span className="font-mono text-[0.62rem] tracking-[0.16em]">0{i + 1}</span>
                         <span className="flex-1">{q}</span>
                         <ArrowUpRightIcon className="size-3.5 self-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden />
                       </button>
                     ))}
                   </div>
-                  {s.registered ? (
+                  {s.registered && (
                     <p className="text-xs wrap-anywhere text-muted-foreground">
                       Registered as {s.registered.email}.{" "}
                       <Button
@@ -366,12 +366,6 @@ export default function App({ mascot }: { mascot: string }) {
                         Forget it on this device
                       </Button>
                     </p>
-                  ) : (
-                    s.canRegister && !s.registering && (
-                      <Button variant="link" size="xs" className="self-start px-0" onClick={openRegister}>
-                        Register your email to ask more questions
-                      </Button>
-                    )
                   )}
                 </div>
               )}
