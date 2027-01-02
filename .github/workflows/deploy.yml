@@ -63,6 +63,10 @@ jobs:
         run: npx prettier quartz quartz.ts --check
       - name: Test
         run: npm test
+      # Wrongly written quotes only show as warnings on this run; the landing page leaves them out.
+      - name: Check the quotes
+        continue-on-error: true
+        run: npx tsx scripts/check-quotes.ts
       # Needs the repository secret GEMINI_API_KEY; without it nothing is narrated.
       # A failure here must not stop the site from deploying.
       - name: Narrate new and edited posts

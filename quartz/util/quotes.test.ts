@@ -1,7 +1,6 @@
-import fs from "node:fs"
 import test from "node:test"
 import assert from "node:assert"
-import { fitsLanding, parseQuotes } from "./quotes"
+import { fitsLanding, parseQuotes, quoteMistakes } from "./quotes"
 
 test("parseQuotes reads one quote per block, with its lines and its source", () => {
   const quotes = parseQuotes(
@@ -60,37 +59,32 @@ test("fitsLanding skips what is too short, too long or has a link", () => {
   assert.ok(!fits("a quote that links to [[Another Note]]"))
 })
 
-/** What is wrong with a line of the note, if anything. */
-function mistake(line: string): string | undefined {
-  if (line === "") return
-  if (line.startsWith("#")) {
-    if (/^#{2,4} .*[^\s,:-]$/.test(line)) return
-    return 'a heading is "## Author" or "### Work", with no comma or dash at its end'
-  }
-  if (!/^>( \S|$)/.test(line)) return 'every line of a quote starts with "> "'
-  if (/^> [-–]/.test(line)) return 'a name is written "> — Name", with the long dash'
-}
-
-test("content/Quotes.md keeps to its format, and every quote in it is read", () => {
-  const note = fs.readFileSync("content/Quotes.md", "utf8")
-  // The comment is blanked, not cut, so that line numbers stay right.
-  const lines = note.replace(/%%[\s\S]*?%%/g, (c) => c.replace(/[^\n]/g, "")).split(/\r?\n/)
-  const first = lines.findIndex((line) => line.startsWith("## "))
-  const mistakes = lines.flatMap((line, i) => {
-    const wrong = i >= first && mistake(line)
-    return wrong ? [`line ${i + 1}: ${wrong}: ${line.slice(0, 60)}`] : []
-  })
-  assert.deepStrictEqual(mistakes, [], `Fix these lines of Quotes.md:\n${mistakes.join("\n")}`)
-
-  const letters = (text: string) => text.replace(/[^\p{L}\p{M}\p{N}]/gu, "")
-  const quoted = lines.filter((line) => line.startsWith(">")).join("")
-  const quotes = parseQuotes(note)
-  assert.ok(quotes.length > 0)
-  assert.strictEqual(
-    quotes
-      .map(({ text, source }) => letters(text) + (quoted.includes(`— ${source}`) ? source : ""))
-      .map(letters)
-      .join(""),
-    letters(quoted),
+test("a quote that breaks the format is reported with its line, and left out", () => {
+  const note = [
+    "An introduction.",
+    "%%",
+    "- hidden help",
+    "%%",
+    "## Random",
+    "",
+    "> A good quote.",
+    "",
+    "- an old bullet",
+    "",
+    "> A quote with a short dash",
+    "> - Someone",
+    "",
+    "> A quote with a line",
+    "that lost its mark",
+    "",
+    "> Another good quote.",
+  ].join("\n")
+  assert.deepStrictEqual(
+    quoteMistakes(note).map(({ line }) => line),
+    [9, 12, 15],
+  )
+  assert.deepStrictEqual(
+    parseQuotes(note).map(({ text }) => text),
+    ["A good quote.", "Another good quote."],
   )
 })
