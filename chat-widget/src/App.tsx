@@ -292,19 +292,13 @@ export default function App({ mascot }: { mascot: string }) {
 
   return (
     <div
-      role="dialog" aria-label="Chat with Pratibimb"
+      role="dialog" aria-label="Chat about Suryaansh"
       onKeyDown={(e) => e.key === "Escape" && set({ open: false })}
       className="fixed inset-0 z-[90] flex flex-col overflow-hidden bg-background text-sm text-foreground shadow-2xl sm:bg-background/92 sm:backdrop-blur-xl sm:inset-auto sm:right-5 sm:bottom-24 sm:h-[min(40rem,calc(100dvh-7.5rem))] sm:w-[25.5rem] sm:rounded-2xl sm:border"
       style={{ animation: "sb-panel-in 180ms ease-out" }}
     >
       <header className="flex items-center gap-3 border-b px-4 py-3">
-        <img src={mascot} alt="" className="size-10 rounded-full ring-[1.5px] ring-primary ring-offset-2 ring-offset-background" />
-        <div className="min-w-0 flex-1">
-          <div className="font-heading text-xl leading-none">Pratibimb</div>
-          <div className="mt-1 font-mono text-[0.62rem] tracking-[0.16em] text-muted-foreground uppercase">
-            Suryaansh's work, with sources
-          </div>
-        </div>
+        <img src={mascot} alt="" className="mr-auto size-10 rounded-full ring-[1.5px] ring-primary ring-offset-2 ring-offset-background" />
         {s.messages.length > 0 && (
           <Button variant="ghost" size="icon-sm" aria-label="Start a new chat" disabled={s.busy} onClick={resetChat}>
             <RotateCcwIcon />
@@ -321,16 +315,6 @@ export default function App({ mascot }: { mascot: string }) {
             <MessageScrollerContent className="flex flex-col gap-5 px-4 py-4" aria-live="polite">
               {s.messages.length === 0 && (
                 <div className="flex flex-col gap-5 pt-1">
-                  <div>
-                    <div className="font-mono text-[0.62rem] tracking-[0.16em] text-primary uppercase">
-                      <span className="text-[0.8rem] tracking-normal">प्रतिबिंब</span> · reflection
-                    </div>
-                    <p className="mt-2 font-heading text-[1.7rem] leading-[1.15]">Pratibimb, at your service.</p>
-                    <p className="mt-2 leading-relaxed text-muted-foreground">
-                      The name means reflection. I hold up what Suryaansh has built and written, and show you the
-                      page each answer came from. Patts, if you prefer.
-                    </p>
-                  </div>
                   <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Questions for">
                     <span className="font-mono text-[0.62rem] tracking-[0.16em] text-muted-foreground uppercase">For</span>
                     {AUDIENCES.map(([a, label]) => (
@@ -417,8 +401,7 @@ export default function App({ mascot }: { mascot: string }) {
       <footer ref={footer} className="border-t p-3">
         {resting && (
           <p role="status" className="px-1 pb-2 text-xs text-muted-foreground">
-            Patts is catching its breath and will be back at{" "}
-            {clock(s.restUntil)}. What you wrote is kept below.
+            The chat is paused until {clock(s.restUntil)}. What you wrote is kept below.
             {s.restRegister && " To go on now, register your email."}
           </p>
         )}

@@ -1,6 +1,6 @@
 # Chat widget
 
-The chat window of suryaansh.dev (Pratibimb): React in a shadow root, so the styles of the site and of the
+The chat window of suryaansh.dev: React in a shadow root, so the styles of the site and of the
 widget never touch each other. It talks to the bot server over HTTP and SSE; `src/stream.ts` holds every call.
 
 - `src/widget.tsx`: entry point, mounts the chat on `<div id="surya-chat">`
@@ -9,7 +9,7 @@ widget never touch each other. It talks to the bot server over HTTP and SSE; `sr
 - `src/markdown.tsx`: turns answers into React nodes, never into HTML
 - `src/components/ui`: shadcn components (`npx shadcn@latest add <name>`)
 
-The launcher button and "Ask Patts about this" belong to the page, not to this folder:
+The launcher button and "Ask about this" belong to the page, not to this folder:
 `quartz/components/ChatWidget.tsx` and `quartz/components/scripts/chatWidget.inline.ts`.
 
 ```bash

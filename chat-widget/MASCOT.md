@@ -1,4 +1,4 @@
-# Mascot clips for Pratibimb
+# Mascot clips for the chat
 
 The widget currently shows one still (`quartz/static/mascot/idle.webp`, cropped from the reference
 image; replace it with a clean square export when you have one). The clips below turn the mascot

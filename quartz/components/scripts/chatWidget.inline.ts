@@ -126,7 +126,7 @@ function onSelection() {
     btn.id = "surya-chat-ask"
     btn.className = "surya-chat-ask"
     btn.setAttribute("type", "button")
-    btn.textContent = "Ask Patts about this"
+    btn.textContent = "Ask about this"
     document.body.append(btn)
   }
   btn.dataset.text = text.slice(0, MAX_SELECTION)

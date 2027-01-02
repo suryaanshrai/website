@@ -20,14 +20,14 @@ export default ((opts: Options) => {
         type="button"
         id="surya-chat-launcher"
         class="surya-chat-launcher"
-        aria-label="Chat with Pratibimb"
+        aria-label="Chat about Suryaansh"
         aria-expanded="false"
         hidden
         data-magnet
       >
         <img src="/static/mascot/idle.webp" alt="" width="56" height="56" />
         <span class="surya-chat-hint" aria-hidden="true">
-          Ask Patts about Suryaansh
+          Ask about Suryaansh
         </span>
       </button>
       <div

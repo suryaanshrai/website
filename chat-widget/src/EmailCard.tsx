@@ -17,7 +17,7 @@ function download({ subject, body }: EmailFields) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
-/** An email Patts wrote for the visitor. Edits live in the store: opening a mail app can reload the page on a phone. */
+/** An email the bot wrote for the visitor. Edits live in the store: opening a mail app can reload the page on a phone. */
 export function EmailCard({ msgId, action, onRegister }: { msgId: string; action: EmailAction; onRegister: () => void }) {
   const { registered, canRegister, registering } = useSyncExternalStore(subscribe, getState)
   const [hint, setHint] = useState("")
@@ -105,7 +105,7 @@ export function EmailCard({ msgId, action, onRegister }: { msgId: string; action
       </div>
       {!registered && canRegister && !registering && (
         <Button type="button" variant="link" size="xs" className="self-start px-0" onClick={onRegister}>
-          Register your email and Patts can send it for you
+          Register your email to send it from here
         </Button>
       )}
     </form>

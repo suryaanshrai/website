@@ -64,7 +64,7 @@ export function Register({ codeEmail, onClose }: { codeEmail: string; onClose: (
       <p id="register-help" role="status" className="text-xs wrap-anywhere text-muted-foreground">
         {codeEmail
           ? `Type the code sent to ${codeEmail}. It works for 10 minutes. Not there? Check the spam folder.`
-          : "Registered visitors can ask more, and Patts can send their emails to Suryaansh. Your address is used to send you a code, to count your messages and as the reply address on those emails. Suryaansh keeps it with the date."}
+          : "Registered visitors can ask more, and send their emails to Suryaansh from this chat. Your address is used to send you a code, to count your messages and as the reply address on those emails. Suryaansh keeps it with the date."}
       </p>
       {note && <p role="alert" className="text-xs text-destructive">{note}</p>}
       {codeEmail && (

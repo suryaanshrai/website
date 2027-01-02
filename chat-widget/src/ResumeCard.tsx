@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 import { CheckIcon, XIcon } from "lucide-react"
 
+import { cn } from "cn"
+
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -18,7 +20,7 @@ export function ResumeCard({ msg, action }: { msg: Msg; action: ResumeAction }) 
     if (action.role) card.current?.querySelector<HTMLElement>(review ? "[data-review]" : "input")?.focus()
   }, [action.role, review])
   const field = (key: keyof ResumeFields, label: string, type = "text", maxLength = 200) => (
-    <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+    <label className={cn("flex flex-col gap-1 text-xs text-muted-foreground", key === "organization" && !action.role && "col-span-2")}>
       {label}
       <Input
         type={type} value={fields[key]} disabled={locked} maxLength={maxLength}
@@ -39,7 +41,7 @@ export function ResumeCard({ msg, action }: { msg: Msg; action: ResumeAction }) 
   }
   const title = action.role ? "Contact Suryaansh about this role" : "Request Suryaansh's résumé"
   if (review) {
-    const rows = [["Name", fields.name], ["Email", fields.email], ["Company", fields.organization], ["Subject", fields.reason], ["Note", fields.message]]
+    const rows = [["Name", fields.name], ["Email", fields.email], ["Company", fields.organization], ["Subject", fields.reason], ["Message", fields.message]]
     return (
       <form
         ref={card} aria-label="Check your details" className="flex flex-col gap-3 rounded-xl border bg-card p-3.5"
@@ -87,10 +89,10 @@ export function ResumeCard({ msg, action }: { msg: Msg; action: ResumeAction }) 
         {field("name", "Name")}
         {field("email", "Email", "email")}
         {field("organization", action.role ? "Company" : "Organization")}
-        {field("reason", action.role ? "Subject" : "Reason", "text", 500)}
+        {action.role && field("reason", "Subject", "text", 500)}
       </div>
       <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-        Note to Suryaansh (optional)
+        Anything you'd like to say (optional)
         <Textarea
           value={fields.message} disabled={locked} rows={2} maxLength={2000} className="text-foreground"
           onChange={(e) => setFields({ ...fields, message: e.target.value })}
