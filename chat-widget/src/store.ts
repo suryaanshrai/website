@@ -76,10 +76,12 @@ export type State = {
 const KEY = "surya-chat-v1"
 const REGISTRATION_KEY = "surya-chat-registration" // localStorage: outlives the tab
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
+// Whoever knows a session id can ask the bot what was said in it, so it must not be guessable.
+const newSession = () => `web-${Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("")}`
 
 function load(): State {
   const fresh: State = {
-    open: false, sessionId: `web-${uid()}`, messages: [], busy: false,
+    open: false, sessionId: newSession(), messages: [], busy: false,
     audience: "recruiter", selection: "", usePage: true, restUntil: 0, draft: "",
     restRegister: false, canRegister: false, registered: null, registering: false, codeEmail: "",
     matching: false, post: "", postNote: "", postFocus: 0,
@@ -139,6 +141,6 @@ export function setRegistered(registered: Registration | null) {
   }
 }
 export function resetChat() {
-  set({ messages: [], sessionId: `web-${uid()}`, busy: false, selection: "", matching: false, post: "", postNote: "" })
+  set({ messages: [], sessionId: newSession(), busy: false, selection: "", matching: false, post: "", postNote: "" })
 }
 export { uid }

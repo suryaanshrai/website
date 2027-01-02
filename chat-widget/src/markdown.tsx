@@ -7,7 +7,7 @@ type CiteRenderer = (key: string) => ReactNode // key: "S3" (streaming) or "3" (
 
 const INLINE = /(\[S?\d+\])|(\*\*[^*]+\*\*)|(\*[^*\s][^*]*\*)|(`[^`]+`)|(\[[^\]]+\]\((?:https?:\/\/|mailto:)[^)\s]+\))/g
 
-function inline(text: string, cite: CiteRenderer, key: string): ReactNode[] {
+function inline(text: string, cite: CiteRenderer, key: string, links: boolean): ReactNode[] {
   const out: ReactNode[] = []
   let last = 0
   let i = 0
@@ -21,7 +21,8 @@ function inline(text: string, cite: CiteRenderer, key: string): ReactNode[] {
     else if (m[4]) out.push(<code key={k} className="rounded bg-muted px-1 py-0.5 font-mono text-[0.85em]">{t.slice(1, -1)}</code>)
     else {
       const [, label, href] = /\[([^\]]+)\]\(([^)]+)\)/.exec(t)!
-      out.push(
+      if (!links) out.push(label)
+      else out.push(
         <a key={k} href={href} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">
           {label}
         </a>,
@@ -33,19 +34,20 @@ function inline(text: string, cite: CiteRenderer, key: string): ReactNode[] {
   return out
 }
 
-export function Markdown({ text, cite }: { text: string; cite: CiteRenderer }) {
+/** `links`: false until the server has checked the addresses, which it does in its last event. */
+export function Markdown({ text, cite, links }: { text: string; cite: CiteRenderer; links: boolean }) {
   const blocks: ReactNode[] = []
   const lines = text.split("\n")
   let para: string[] = []
   let list: { ordered: boolean; items: string[] } | null = null
   const flush = () => {
     const k = blocks.length
-    if (para.length) blocks.push(<p key={k}>{inline(para.join(" "), cite, `p${k}`)}</p>)
+    if (para.length) blocks.push(<p key={k}>{inline(para.join(" "), cite, `p${k}`, links)}</p>)
     if (list) {
       const Tag = list.ordered ? "ol" : "ul"
       blocks.push(
         <Tag key={k} className={`flex flex-col gap-1 pl-5 ${list.ordered ? "list-decimal" : "list-disc"}`}>
-          {list.items.map((it, j) => <li key={j}>{inline(it, cite, `l${k}-${j}`)}</li>)}
+          {list.items.map((it, j) => <li key={j}>{inline(it, cite, `l${k}-${j}`, links)}</li>)}
         </Tag>,
       )
     }

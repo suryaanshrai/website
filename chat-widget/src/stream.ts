@@ -100,6 +100,8 @@ async function stream(path: string, body: object, user: Msg, status: string, onP
         onEvent(bot.id, event)
       }
     }
+    const end = getState().messages.find((m) => m.id === bot.id)
+    if (end && end.behavior === undefined && !end.error) throw new Error("the stream broke off")
   } catch (err) {
     if ((err as Error).name === "AbortError") {
       patchMsg(bot.id, (m) => ({ text: m.text || "Stopped.", status: undefined, done: true }))

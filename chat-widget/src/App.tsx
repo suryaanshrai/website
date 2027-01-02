@@ -271,7 +271,7 @@ function BotMessage({ msg, busy, onRegister }: { msg: Msg; busy: boolean; onRegi
         )}
         {msg.text && !msg.match && (
           <Bubble variant={msg.error ? "destructive" : "ghost"}>
-            <BubbleContent><Markdown text={msg.text} cite={cite} /></BubbleContent>
+            <BubbleContent><Markdown text={msg.text} cite={cite} links={msg.behavior !== undefined} /></BubbleContent>
           </Bubble>
         )}
         {msg.roles && (
