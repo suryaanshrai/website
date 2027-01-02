@@ -8,7 +8,13 @@ export const configure = (url: string) => (apiUrl = url.replace(/\/$/, ""))
 
 /** The page the visitor is on, as the Quartz slug the backend indexes by. */
 export function currentPage() {
-  const slug = decodeURIComponent(location.pathname).replace(/^\/|\/$/g, "") || "index"
+  let path = location.pathname
+  try {
+    path = decodeURIComponent(path)
+  } catch {
+    /* a broken % in the address: use it as it is */
+  }
+  const slug = path.replace(/^\/|\/$/g, "") || "index"
   const title = document.querySelector("h1.article-title, article h1")?.textContent?.trim() || document.title
   return { slug, title }
 }
@@ -24,7 +30,7 @@ export async function send(text: string) {
   const here = s.usePage ? currentPage() : null
   // The home page adds no context, and any page context makes the backend skip its answer cache.
   const page = here?.slug === "index" ? null : here
-  const selection = s.selection
+  const selection = s.selection.replace(/\p{Surrogate}/gu, "") // half an emoji, left by the cut to 1500 characters
   const user: Msg = {
     id: uid(), role: "user", text, steps: [], sources: {}, citations: [], done: true,
     context: { page: page?.title, selection: selection || undefined },
@@ -78,6 +84,10 @@ async function stream(path: string, body: object, user: Msg, status: string, onP
     })
     if (res.status === 429) {
       onPaused(user, bot, Number(res.headers.get("retry-after")) || 60)
+      return bot
+    }
+    if (res.status === 422) {
+      patchMsg(bot.id, { text: "I could not read that message. Please shorten or reword it.", error: true })
       return bot
     }
     if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`)
@@ -159,7 +169,8 @@ export async function sendResume(msgId: string, fields: ResumeFields) {
     const res = await fetch(`${apiUrl}/resume-request`, {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(fields),
     })
-    const data = res.ok ? await res.json() : { ok: false, message: "Could not send. Please check the details." }
+    const problem = res.status === 429 ? `Too many requests for now. Please email ${CONTACT_EMAIL} instead.` : "Could not send. Please check the details."
+    const data = res.ok ? await res.json() : { ok: false, message: problem }
     patchAction(msgId, { state: data.ok ? "sent" : "open", note: data.message })
   } catch {
     patchAction(msgId, { state: "open", note: "Could not reach the server. Please try again." })

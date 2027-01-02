@@ -5,7 +5,8 @@ import type { ReactNode } from "react"
 
 type CiteRenderer = (key: string) => ReactNode // key: "S3" (streaming) or "3" (final)
 
-const INLINE = /(\[S?\d+\])|(\*\*[^*]+\*\*)|(\*[^*\s][^*]*\*)|(`[^`]+`)|(\[[^\]]+\]\((?:https?:\/\/|mailto:)[^)\s]+\))/g
+// An address may hold pairs of parentheses. Keep this in step with _LINK in the bot (app/bot/guardrails.py), which checks the links.
+const INLINE = /(\[S?\d+\])|(\*\*[^*]+\*\*)|(\*[^*\s][^*]*\*)|(`[^`]+`)|\[([^\]]+)\]\(((?:https?:\/\/|mailto:)(?:\([^()\s]*\)|[^)\s])+)\)/g
 
 function inline(text: string, cite: CiteRenderer, key: string, links: boolean): ReactNode[] {
   const out: ReactNode[] = []
@@ -20,7 +21,7 @@ function inline(text: string, cite: CiteRenderer, key: string, links: boolean): 
     else if (m[3]) out.push(<em key={k}>{t.slice(1, -1)}</em>)
     else if (m[4]) out.push(<code key={k} className="rounded bg-muted px-1 py-0.5 font-mono text-[0.85em]">{t.slice(1, -1)}</code>)
     else {
-      const [, label, href] = /\[([^\]]+)\]\(([^)]+)\)/.exec(t)!
+      const [label, href] = [m[5], m[6]]
       if (!links) out.push(label)
       else out.push(
         <a key={k} href={href} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">

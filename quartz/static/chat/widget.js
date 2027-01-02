@@ -15888,6 +15888,7 @@ function gd() {
 		sessionId: sd(),
 		busy: !1,
 		selection: "",
+		usePage: !0,
 		matching: !1,
 		post: "",
 		postNote: ""
@@ -15896,8 +15897,12 @@ function gd() {
 // src/stream.ts
 var _d = "", vd = null, yd = (e) => _d = e.replace(/\/$/, "");
 function bd() {
+	let e = location.pathname;
+	try {
+		e = decodeURIComponent(e);
+	} catch {}
 	return {
-		slug: decodeURIComponent(location.pathname).replace(/^\/|\/$/g, "") || "index",
+		slug: e.replace(/^\/|\/$/g, "") || "index",
 		title: document.querySelector("h1.article-title, article h1")?.textContent?.trim() || document.title
 	};
 }
@@ -15907,7 +15912,7 @@ function xd() {
 async function Sd(e) {
 	let t = dd();
 	if (e = e.trim(), !e || t.busy) return;
-	let n = t.usePage ? bd() : null, r = n?.slug === "index" ? null : n, i = t.selection, a = {
+	let n = t.usePage ? bd() : null, r = n?.slug === "index" ? null : n, i = t.selection.replace(/\p{Surrogate}/gu, ""), a = {
 		id: od(),
 		role: "user",
 		text: e,
@@ -15997,6 +16002,10 @@ async function wd(e, t, n, r, i) {
 			signal: vd.signal
 		});
 		if (r.status === 429) return i(n, o, Number(r.headers.get("retry-after")) || 60), o;
+		if (r.status === 422) return pd(o.id, {
+			text: "I could not read that message. Please shorten or reword it.",
+			error: !0
+		}), o;
 		if (!r.ok || !r.body) throw Error(`HTTP ${r.status}`);
 		let s = r.body.pipeThrough(new TextDecoderStream()).getReader(), c = "";
 		for (;;) {
@@ -16092,13 +16101,13 @@ async function Dd(e, t) {
 			method: "POST",
 			headers: { "content-type": "application/json" },
 			body: JSON.stringify(t)
-		}), r = n.ok ? await n.json() : {
+		}), r = n.status === 429 ? `Too many requests for now. Please email ${Y} instead.` : "Could not send. Please check the details.", i = n.ok ? await n.json() : {
 			ok: !1,
-			message: "Could not send. Please check the details."
+			message: r
 		};
 		md(e, {
-			state: r.ok ? "sent" : "open",
-			note: r.message
+			state: i.ok ? "sent" : "open",
+			note: i.message
 		});
 	} catch {
 		md(e, {
@@ -16304,7 +16313,7 @@ function Pd({ msgId: e, action: t, onRegister: n }) {
 	});
 }
 // src/markdown.tsx
-var Fd = /(\[S?\d+\])|(\*\*[^*]+\*\*)|(\*[^*\s][^*]*\*)|(`[^`]+`)|(\[[^\]]+\]\((?:https?:\/\/|mailto:)[^)\s]+\))/g;
+var Fd = /(\[S?\d+\])|(\*\*[^*]+\*\*)|(\*[^*\s][^*]*\*)|(`[^`]+`)|\[([^\]]+)\]\(((?:https?:\/\/|mailto:)(?:\([^()\s]*\)|[^)\s])+)\)/g;
 function Id(e, t, n, r) {
 	let i = [], a = 0, o = 0;
 	for (let s of e.matchAll(Fd)) {
@@ -16321,7 +16330,7 @@ function Id(e, t, n, r) {
 			children: c.slice(1, -1)
 		}, l));
 		else {
-			let [, e, t] = /\[([^\]]+)\]\(([^)]+)\)/.exec(c);
+			let [e, t] = [s[5], s[6]];
 			r ? i.push(/* @__PURE__ */ (0, H.jsx)("a", {
 				href: t,
 				target: "_blank",

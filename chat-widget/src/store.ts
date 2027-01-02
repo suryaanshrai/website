@@ -141,6 +141,6 @@ export function setRegistered(registered: Registration | null) {
   }
 }
 export function resetChat() {
-  set({ messages: [], sessionId: newSession(), busy: false, selection: "", matching: false, post: "", postNote: "" })
+  set({ messages: [], sessionId: newSession(), busy: false, selection: "", usePage: true, matching: false, post: "", postNote: "" })
 }
 export { uid }
