@@ -1,7 +1,7 @@
 // Entry point of the bundle Quartz lazy-loads (quartz/static/chat/widget.js).
 // Mounts the chat inside a shadow root on <div id="surya-chat">, so site styles
-// and widget styles never touch each other. Quartz's SPA router only diffs
-// light DOM, so the shadow root (and a running stream) survive navigation.
+// and widget styles never touch each other. The launcher script then moves that div out of
+// <body>, which Quartz's SPA router rewrites, so a running chat survives navigation.
 import { createRoot } from "react-dom/client"
 
 import App from "./App"

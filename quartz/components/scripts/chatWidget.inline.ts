@@ -9,6 +9,7 @@ const MAX_SELECTION = 1500
 let loading: Promise<void> | null = null
 let isOpen = false
 let available = false
+let mounted = false
 
 function apiUrl(host: HTMLElement): string {
   return ["localhost", "127.0.0.1"].includes(location.hostname)
@@ -33,9 +34,9 @@ async function checkAvailable() {
 }
 
 function loadWidget(): Promise<void> {
+  if (mounted) return Promise.resolve()
   const host = document.getElementById("surya-chat")
   if (!host) return Promise.reject(new Error("chat host missing"))
-  if (host.shadowRoot) return Promise.resolve()
   host.dataset.api = apiUrl(host)
   loading ??= new Promise<void>((resolve, reject) => {
     const s = document.createElement("script")
@@ -87,6 +88,14 @@ document.addEventListener(
   { passive: true },
 )
 window.addEventListener("surya-chat:state", (e) => {
+  if (!mounted) {
+    // Out of <body>: the router matches elements by position, so on some page changes it would
+    // replace the running chat, or turn its element into another part of the new page.
+    const host = document.getElementById("surya-chat")!
+    host.removeAttribute("id") // every new page brings an empty #surya-chat of its own
+    document.documentElement.append(host)
+    mounted = true
+  }
   isOpen = Boolean((e as CustomEvent).detail?.open)
   syncLauncher()
 })
