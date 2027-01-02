@@ -1,7 +1,8 @@
 import fs from "fs"
 import path from "path"
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "./types"
-import { parseQuotes, Quote } from "../util/quotes"
+import { FullSlug, resolveRelative } from "../util/path"
+import { fitsLanding, parseQuotes, Quote } from "../util/quotes"
 // @ts-ignore
 import script from "./scripts/landingQuote.inline"
 
@@ -17,34 +18,58 @@ const LandingFooterQuote: QuartzComponent = ({ fileData, ctx }: QuartzComponentP
   const file = path.join(ctx.argv.directory, "Quotes.md")
   const quotes = [
     FALLBACK,
-    ...(fs.existsSync(file) ? parseQuotes(fs.readFileSync(file, "utf8")) : []),
+    ...(fs.existsSync(file) ? parseQuotes(fs.readFileSync(file, "utf8")).filter(fitsLanding) : []),
   ]
 
   return (
-    <button type="button" class="landing-footer-quote" data-quotes={JSON.stringify(quotes)}>
-      <span class="landing-quote-text">&ldquo;{FALLBACK.text}&rdquo;</span>
-      <span class="landing-quote-source">{FALLBACK.source}</span>
-      <span class="landing-quote-hint">Another one &rarr;</span>
-    </button>
+    <div class="landing-footer-quote" data-quotes={JSON.stringify(quotes)}>
+      <button type="button" class="landing-quote-button">
+        <span class="landing-quote-text">&ldquo;{FALLBACK.text}&rdquo;</span>
+        <span class="landing-quote-source">{FALLBACK.source}</span>
+        <span class="landing-quote-hint">Another one &rarr;</span>
+      </button>
+      <a
+        href={resolveRelative(fileData.slug, "quotes" as FullSlug)}
+        class="landing-section-link"
+        data-magnet
+      >
+        ALL QUOTES &rarr;
+      </a>
+    </div>
   )
 }
 
 LandingFooterQuote.afterDOMLoaded = script
 LandingFooterQuote.css = `
 .landing-footer-quote {
-  display: block;
-  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
   max-width: 1560px;
-  /* Tall enough for the longest quote (MAX_CHARS, or PHONE_CHARS below), so nothing jumps. */
-  min-height: 11.5rem;
   margin: 0 auto;
   padding: 40px 40px 0;
   box-sizing: border-box;
-  border: none;
   border-top: 1px solid var(--lightgray);
-  background: none;
-  text-align: left;
-  cursor: pointer;
+
+  .landing-quote-button {
+    /* A plain button centres its text; the quote starts level with the link. */
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    flex: 1;
+    /* Tall enough for most quotes (MAX_CHARS, or PHONE_CHARS below); the script does the rest. */
+    min-height: 9rem;
+    padding: 0;
+    border: none;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .landing-section-link {
+    flex: none;
+  }
 
   .landing-quote-text, .landing-quote-source {
     display: block;
@@ -57,6 +82,7 @@ LandingFooterQuote.css = `
 
   .landing-quote-text {
     max-width: 62ch;
+    white-space: pre-line;
     font-family: var(--titleFont);
     font-size: 1.4rem;
     line-height: 1.3;
@@ -73,7 +99,6 @@ LandingFooterQuote.css = `
   }
 
   .landing-quote-hint {
-    display: inline-block;
     margin-top: 14px;
     color: var(--secondary);
     opacity: 0;
@@ -83,16 +108,23 @@ LandingFooterQuote.css = `
       transform var(--qz-feedback) var(--qz-ease);
   }
 
-  &:hover .landing-quote-hint, &:focus-visible .landing-quote-hint {
+  .landing-quote-button:hover .landing-quote-hint,
+  .landing-quote-button:focus-visible .landing-quote-hint {
     opacity: 1;
     transform: none;
   }
 
   @media (max-width: 600px) {
-    min-height: 14.5rem;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+
+    .landing-quote-button {
+      width: 100%;
+      min-height: 12rem;
+    }
   }
 
-  &:focus-visible {
+  .landing-quote-button:focus-visible {
     outline: 2px solid var(--secondary);
     outline-offset: 4px;
   }

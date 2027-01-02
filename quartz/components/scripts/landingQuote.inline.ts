@@ -11,6 +11,7 @@ document.addEventListener("nav", () => {
   if (quotes.length < 2) return
   const text = el.querySelector(".landing-quote-text")!
   const source = el.querySelector(".landing-quote-source")!
+  const button = el.querySelector<HTMLElement>(".landing-quote-button")!
   let current = 0
   let timer = 0
   let fade = 0
@@ -23,6 +24,8 @@ document.addEventListener("nav", () => {
     // Quotes that carry their own marks (dialogue) are shown as written.
     text.textContent = /["“]/.test(q.text) ? q.text : `“${q.text}”`
     source.textContent = q.source
+    // A quote of many lines makes the box taller. It never shrinks back, so the page cannot jump.
+    button.style.minHeight = `${button.offsetHeight}px`
     el.classList.remove("is-changing")
   }
   const change = () => {
@@ -35,7 +38,7 @@ document.addEventListener("nav", () => {
     // Text that changes by itself is motion: people who opt out change it with a click.
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     timer = window.setInterval(() => {
-      if (!document.hidden && !el.matches(":hover, :focus-visible")) change()
+      if (!document.hidden && !el.matches(":hover, :has(:focus-visible)")) change()
     }, ROTATE_MS)
   }
   const onClick = () => {
@@ -45,10 +48,10 @@ document.addEventListener("nav", () => {
 
   show()
   restart()
-  el.addEventListener("click", onClick)
+  button.addEventListener("click", onClick)
   window.addCleanup(() => {
     window.clearInterval(timer)
     window.clearTimeout(fade)
-    el.removeEventListener("click", onClick)
+    button.removeEventListener("click", onClick)
   })
 })

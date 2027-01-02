@@ -254,6 +254,11 @@ $chrome-track: 0.16em;
   h4 {
     font-size: 1.2rem;
   }
+
+  // Neighbouring quotes (the Quotes page) are separate pieces, not paragraphs of one.
+  blockquote + blockquote {
+    margin-top: 1.9rem;
+  }
 }
 
 // -------------------------------------------------------------- index lists
