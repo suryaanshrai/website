@@ -19,6 +19,10 @@
     "hash": "d86a8ba742792a42",
     "voice": "sadaltager"
   },
+  "Blogs/Django Paglu- All the libraries I use to make a Backend microservice with DJANGO.md": {
+    "hash": "a0fb1bd42d9ec22c",
+    "voice": "sadaltager"
+  },
   "Blogs/How Gemini-3 helped me with a critical threat on Windows.md": {
     "hash": "d757538cd1385614",
     "voice": "sadaltager"
@@ -67,12 +71,28 @@
     "hash": "c0ad31e0d6bdc553",
     "voice": "en-au-podcaster-3"
   },
+  "Blogs/Turning Text Into Usable Signals With Embeddings and Clusters.md": {
+    "hash": "8c0f305735f23f69",
+    "voice": "sadaltager"
+  },
   "Blogs/Wandering the Banaras Ghats.md": {
     "hash": "c6a1cdef38079c91",
     "voice": "en-in-storyteller-7"
   },
+  "Blogs/Why good manners taught in nursery are actually good.md": {
+    "hash": "a1cd348ac4acd207",
+    "voice": "en-au-podcaster-3"
+  },
+  "Blogs/chill out bruh - Calming the chaos.md": {
+    "hash": "4b8c78bf829da70b",
+    "voice": "en-au-podcaster-3"
+  },
   "Poetry/Communication Our only choice.md": {
     "hash": "8150e1e995848fab",
+    "voice": "algenib"
+  },
+  "Poetry/No Mercy.md": {
+    "hash": "b9930cb951868996",
     "voice": "algenib"
   },
   "Poetry/Reading a bit.md": {
@@ -95,8 +115,25 @@
     "hash": "842345195ecce600",
     "voice": "hi-in-techagent-12"
   },
+  "Projects/(Accidental) Keka Clone.md": {
+    "hash": "ac20c534caf8a424",
+    "voice": "sadaltager"
+  },
   "Projects/Cube Solver.md": {
     "hash": "9f9809869078e8ca",
     "voice": "sadaltager"
+  },
+  "Projects/Jovial Text.md": {
+    "hash": "03d23a994a080e74",
+    "voice": "sadaltager"
+  },
+  "Projects/Minesweeper.md": {
+    "hash": "a1d26eaf8183a1a6",
+    "voice": "sadaltager"
+  },
+  "Projects/Tic Tac Toe.md": {
+    "hash": "",
+    "voice": "",
+    "rejected": "9f96b2c889464c96"
   }
 }
