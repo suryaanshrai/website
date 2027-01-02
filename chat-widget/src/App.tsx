@@ -297,8 +297,21 @@ export default function App({ mascot }: { mascot: string }) {
       className="fixed inset-0 z-[90] flex flex-col overflow-hidden bg-background text-sm text-foreground shadow-2xl sm:bg-background/92 sm:backdrop-blur-xl sm:inset-auto sm:right-5 sm:bottom-24 sm:h-[min(40rem,calc(100dvh-7.5rem))] sm:w-[25.5rem] sm:rounded-2xl sm:border"
       style={{ animation: "sb-panel-in 180ms ease-out" }}
     >
-      <header className="flex items-center gap-3 border-b px-4 py-3">
-        <img src={mascot} alt="" className="mr-auto size-10 rounded-full ring-[1.5px] ring-primary ring-offset-2 ring-offset-background" />
+      <header className="flex items-center gap-1 border-b px-4 py-3">
+        <img src={mascot} alt="" className="mr-2 size-10 rounded-full ring-[1.5px] ring-primary ring-offset-2 ring-offset-background" />
+        <div className="mr-auto flex gap-1.5" role="group" aria-label="Who is asking">
+          {AUDIENCES.map(([a, label]) => (
+            <button
+              key={a} type="button" aria-pressed={s.audience === a} onClick={() => set({ audience: a })}
+              className={cn(
+                "cursor-pointer rounded-full border px-2.5 py-1.5 font-mono text-[0.62rem] tracking-[0.08em] uppercase transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-sm:px-2 max-sm:tracking-normal",
+                s.audience === a ? "border-primary/50 bg-accent text-primary" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         {s.messages.length > 0 && (
           <Button variant="ghost" size="icon-sm" aria-label="Start a new chat" disabled={s.busy} onClick={resetChat}>
             <RotateCcwIcon />
@@ -315,30 +328,18 @@ export default function App({ mascot }: { mascot: string }) {
             <MessageScrollerContent className="flex flex-col gap-5 px-4 py-4" aria-live="polite">
               {s.messages.length === 0 && (
                 <div className="flex flex-col gap-5 pt-1">
-                  <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Questions for">
-                    <span className="font-mono text-[0.62rem] tracking-[0.16em] text-muted-foreground uppercase">For</span>
-                    {AUDIENCES.map(([a, label]) => (
-                      <button
-                        key={a} type="button" aria-pressed={s.audience === a} onClick={() => set({ audience: a })}
-                        className={cn(
-                          "cursor-pointer rounded-full border px-3 py-1 font-mono text-[0.62rem] tracking-[0.16em] uppercase transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                          s.audience === a ? "border-primary/50 bg-accent text-primary" : "text-muted-foreground hover:text-foreground",
-                        )}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                  <button
-                    type="button" onClick={() => openMatch()}
-                    className="flex w-full cursor-pointer items-center gap-3 rounded-xl border bg-card px-3.5 py-3 text-left transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                  >
-                    <ListChecksIcon className="size-5 shrink-0 text-primary" aria-hidden />
-                    <span>
-                      <span className="block font-medium">Match a role</span>
-                      <span className="block text-xs text-muted-foreground">Paste a job description. See what fits, what does not and what to ask him.</span>
-                    </span>
-                  </button>
+                  {s.audience === "recruiter" && (
+                    <button
+                      type="button" onClick={() => openMatch()}
+                      className="flex w-full cursor-pointer items-center gap-3 rounded-xl border bg-card px-3.5 py-3 text-left transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                      <ListChecksIcon className="size-5 shrink-0 text-primary" aria-hidden />
+                      <span>
+                        <span className="block font-medium">Match a role</span>
+                        <span className="block text-xs text-muted-foreground">Paste a job description. See what fits, what does not and what to ask him.</span>
+                      </span>
+                    </button>
+                  )}
                   {/* numbered, ruled rows: the same pattern as the index list on the landing page */}
                   <div className="border-t">
                     {SUGGESTIONS[s.audience].map((q, i) => (
@@ -462,7 +463,7 @@ export default function App({ mascot }: { mascot: string }) {
             )}
           </InputGroupAddon>
         </InputGroup>
-        {s.messages.length > 0 && !s.matching && (
+        {s.messages.length > 0 && !s.matching && s.audience === "recruiter" && (
           <Button variant="link" size="xs" className="mt-1.5 px-1" onClick={() => openMatch()}>
             <ListChecksIcon aria-hidden /> Match a role
           </Button>
