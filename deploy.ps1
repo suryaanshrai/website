@@ -1,7 +1,3 @@
-param (
-    [switch]$SkipTts
-)
-
 # Anchor everything to the script's own folder so this works no matter
 # which worktree/directory it's sitting in (quartz, quartz-v5, etc.)
 $RepoRoot = $PSScriptRoot

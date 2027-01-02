@@ -26,7 +26,7 @@ function initClock() {
 // transitions (see custom.scss) so the palette change lands atomically.
 //
 // The class is added synchronously in the `themechange` listener, which the
-// darkmode plugin dispatches immediately after `setAttribute` — style recalc is
+// theme toggle dispatches immediately after `setAttribute` — style recalc is
 // batched until before paint, so both the new theme and `transition: none` are
 // in effect by the time anything is recomputed. It is also added on the
 // toggle's pointerdown (capture) as a belt-and-braces guard in case a future
@@ -70,6 +70,4 @@ function onTogglePointerDown(e: Event) {
 document.addEventListener("themechange", beginThemeSwap)
 document.addEventListener("pointerdown", onTogglePointerDown, true)
 
-document.addEventListener("nav", () => {
-  initClock()
-})
+document.addEventListener("nav", initClock)
